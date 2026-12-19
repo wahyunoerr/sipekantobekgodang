@@ -2,6 +2,17 @@
 
 return [
 
+    'bootstrap_accounts' => [
+        'admin' => [
+            'email' => env('SEED_ADMIN_EMAIL'),
+            'password' => env('SEED_ADMIN_PASSWORD'),
+        ],
+        'warga' => [
+            'email' => env('SEED_WARGA_EMAIL'),
+            'password' => env('SEED_WARGA_PASSWORD'),
+        ],
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

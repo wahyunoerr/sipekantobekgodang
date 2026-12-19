@@ -1,0 +1,131 @@
+<?php
+
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\RoleSeeder;
+use Database\Seeders\UserSeeder;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
+
+function configureBootstrapAccounts(): void
+{
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => 'warga@example.test',
+        'services.bootstrap_accounts.warga.password' => 'warga-test-password',
+    ]);
+}
+
+function seedBootstrapAccounts(object $testCase): void
+{
+    configureBootstrapAccounts();
+    $testCase->seed(RoleSeeder::class);
+    $testCase->seed(UserSeeder::class);
+}
+
+test('account seeders create configured admin and warga accounts idempotently', function () {
+    configureBootstrapAccounts();
+
+    $this->seed(RoleSeeder::class);
+    $this->seed(UserSeeder::class);
+    $this->seed(RoleSeeder::class);
+    $this->seed(UserSeeder::class);
+
+    $admin = User::where('email', 'admin@example.test')->firstOrFail();
+    $warga = User::where('email', 'warga@example.test')->firstOrFail();
+
+    expect(User::count())->toBe(2)
+        ->and(Hash::check('admin-test-password', $admin->password))->toBeTrue()
+        ->and($admin->roles->pluck('name')->all())->toBe(['admin'])
+        ->and(Hash::check('warga-test-password', $warga->password))->toBeTrue()
+        ->and($warga->roles->pluck('name')->all())->toBe(['warga'])
+        ->and(Role::where('guard_name', 'web')->whereIn('name', ['admin', 'warga'])->count())->toBe(2);
+});
+
+test('database seeder provisions both configured accounts', function () {
+    configureBootstrapAccounts();
+
+    $this->seed(DatabaseSeeder::class);
+
+    $admin = User::where('email', 'admin@example.test')->firstOrFail();
+    $warga = User::where('email', 'warga@example.test')->firstOrFail();
+
+    expect($admin->roles->pluck('name')->all())->toBe(['admin'])
+        ->and($warga->roles->pluck('name')->all())->toBe(['warga'])
+        ->and(Hash::check('admin-test-password', $admin->password))->toBeTrue()
+        ->and(Hash::check('warga-test-password', $warga->password))->toBeTrue();
+});
+
+test('account seeder fails closed when any bootstrap credential is missing', function () {
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => 'warga@example.test',
+        'services.bootstrap_accounts.warga.password' => '',
+    ]);
+
+    $this->seed(RoleSeeder::class);
+
+    expect(fn () => $this->seed(UserSeeder::class))
+        ->toThrow(RuntimeException::class, 'Bootstrap account credentials are not configured.');
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+test('account seeder rejects the same email for admin and warga', function () {
+    config([
+        'services.bootstrap_accounts.admin.email' => 'same@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => 'SAME@example.test',
+        'services.bootstrap_accounts.warga.password' => 'warga-test-password',
+    ]);
+
+    $this->seed(RoleSeeder::class);
+
+    expect(fn () => $this->seed(UserSeeder::class))
+        ->toThrow(RuntimeException::class, 'Bootstrap account emails must be different.');
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+test('account seeder does not modify an existing matching account', function () {
+    configureBootstrapAccounts();
+    $this->seed(RoleSeeder::class);
+    Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+
+    $existingAdmin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'password' => 'existing-password',
+    ]);
+    $existingAdmin->assignRole('user');
+
+    $this->seed(UserSeeder::class);
+
+    expect(User::count())->toBe(2)
+        ->and(User::where('email', 'admin@example.test')->count())->toBe(1)
+        ->and(Hash::check('existing-password', $existingAdmin->fresh()->password))->toBeTrue()
+        ->and($existingAdmin->fresh()->roles->pluck('name')->all())->toBe(['user']);
+});
+
+test('seeded administrator can authenticate with configured credentials', function () {
+    seedBootstrapAccounts($this);
+
+    $this->post('/login', [
+        'email' => 'admin@example.test',
+        'password' => 'admin-test-password',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs(User::where('email', 'admin@example.test')->firstOrFail());
+});
+
+test('seeded warga can authenticate with configured credentials', function () {
+    seedBootstrapAccounts($this);
+
+    $this->post('/login', [
+        'email' => 'warga@example.test',
+        'password' => 'warga-test-password',
+    ])->assertRedirect(route('pengajuan.riwayat'));
+
+    $this->assertAuthenticatedAs(User::where('email', 'warga@example.test')->firstOrFail());
+});
