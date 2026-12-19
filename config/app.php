@@ -1,7 +1,13 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\AuthServiceProvider;
+use App\Providers\EventServiceProvider;
+use App\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Middleware\RoleMiddleware;
+use Spatie\Permission\PermissionServiceProvider;
 
 return [
 
@@ -163,12 +169,12 @@ return [
         /*
          * Application Service Providers...
          */
-        App\Providers\AppServiceProvider::class,
-        App\Providers\AuthServiceProvider::class,
+        AppServiceProvider::class,
+        AuthServiceProvider::class,
         // App\Providers\BroadcastServiceProvider::class,
-        App\Providers\EventServiceProvider::class,
-        App\Providers\RouteServiceProvider::class,
-        \Spatie\Permission\PermissionServiceProvider::class,
+        EventServiceProvider::class,
+        RouteServiceProvider::class,
+        PermissionServiceProvider::class,
     ])->toArray(),
 
     /*
@@ -183,7 +189,7 @@ return [
     */
 
     'aliases' => Facade::defaultAliases()->merge([
-        'role' => Spatie\Permission\Middleware\RoleMiddleware::class,
+        'role' => RoleMiddleware::class,
     ])->toArray(),
 
 ];

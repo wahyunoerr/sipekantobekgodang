@@ -1,9 +1,13 @@
 <?php
 
+use App\Models\JenisForm;
+use App\Models\JenisSurat;
+use App\Models\Persyaratan;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
@@ -47,11 +51,18 @@ test('database seeder provisions both configured accounts', function () {
     configureBootstrapAccounts();
 
     $this->seed(DatabaseSeeder::class);
+    $pivotCount = DB::table('persyaratan_has_jenis_surat')->count();
+    $this->seed(DatabaseSeeder::class);
 
     $admin = User::where('email', 'admin@example.test')->firstOrFail();
     $warga = User::where('email', 'warga@example.test')->firstOrFail();
 
-    expect($admin->roles->pluck('name')->all())->toBe(['admin'])
+    expect(User::count())->toBe(2)
+        ->and(JenisForm::count())->toBe(7)
+        ->and(Persyaratan::count())->toBe(12)
+        ->and(JenisSurat::count())->toBe(7)
+        ->and(DB::table('persyaratan_has_jenis_surat')->count())->toBe($pivotCount)
+        ->and($admin->roles->pluck('name')->all())->toBe(['admin'])
         ->and($warga->roles->pluck('name')->all())->toBe(['warga'])
         ->and(Hash::check('admin-test-password', $admin->password))->toBeTrue()
         ->and(Hash::check('warga-test-password', $warga->password))->toBeTrue();
@@ -85,6 +96,20 @@ test('account seeder rejects the same email for admin and warga', function () {
 
     expect(fn () => $this->seed(UserSeeder::class))
         ->toThrow(RuntimeException::class, 'Bootstrap account emails must be different.');
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+test('database seeder creates no partial accounts when bootstrap credentials are missing', function () {
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => '',
+        'services.bootstrap_accounts.warga.email' => 'warga@example.test',
+        'services.bootstrap_accounts.warga.password' => 'warga-test-password',
+    ]);
+
+    expect(fn () => $this->seed(DatabaseSeeder::class))
+        ->toThrow(RuntimeException::class, 'Bootstrap account credentials are not configured.');
 
     $this->assertDatabaseCount('users', 0);
 });
