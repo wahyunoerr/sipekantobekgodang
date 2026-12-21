@@ -1,8 +1,6 @@
-<script setup>
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+<script setup lang="ts">
+import BaseButton from '@/Components/ui/BaseButton.vue';
+import BaseInput from '@/Components/ui/BaseInput.vue';
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -36,60 +34,48 @@ const updatePassword = () => {
 <template>
     <section>
         <header>
-            <h2 class="text-lg font-medium text-gray-900">Update Password</h2>
+            <h2 class="text-lg font-medium text-neutral-900">Update Password</h2>
 
-            <p class="mt-1 text-sm text-gray-600">
+            <p class="mt-1 text-sm text-neutral-600">
                 Ensure your account is using a long, random password to stay secure.
             </p>
         </header>
 
         <form @submit.prevent="updatePassword" class="mt-6 space-y-6">
-            <div>
-                <InputLabel for="current_password" value="Current Password" />
+            <BaseInput
+                id="current_password"
+                name="current_password"
+                ref="currentPasswordInput"
+                v-model="form.current_password"
+                type="password"
+                label="Current Password"
+                autocomplete="current-password"
+                :error-message="form.errors.current_password"
+            />
 
-                <TextInput
-                    id="current_password"
-                    ref="currentPasswordInput"
-                    v-model="form.current_password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    autocomplete="current-password"
-                />
+            <BaseInput
+                id="password"
+                name="password"
+                ref="passwordInput"
+                v-model="form.password"
+                type="password"
+                label="New Password"
+                autocomplete="new-password"
+                :error-message="form.errors.password"
+            />
 
-                <InputError :message="form.errors.current_password" class="mt-2" />
-            </div>
-
-            <div>
-                <InputLabel for="password" value="New Password" />
-
-                <TextInput
-                    id="password"
-                    ref="passwordInput"
-                    v-model="form.password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    autocomplete="new-password"
-                />
-
-                <InputError :message="form.errors.password" class="mt-2" />
-            </div>
-
-            <div>
-                <InputLabel for="password_confirmation" value="Confirm Password" />
-
-                <TextInput
-                    id="password_confirmation"
-                    v-model="form.password_confirmation"
-                    type="password"
-                    class="mt-1 block w-full"
-                    autocomplete="new-password"
-                />
-
-                <InputError :message="form.errors.password_confirmation" class="mt-2" />
-            </div>
+            <BaseInput
+                id="password_confirmation"
+                name="password_confirmation"
+                v-model="form.password_confirmation"
+                type="password"
+                label="Confirm Password"
+                autocomplete="new-password"
+                :error-message="form.errors.password_confirmation"
+            />
 
             <div class="flex items-center gap-4">
-                <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
+                <BaseButton variant="primary" :disabled="form.processing">Save</BaseButton>
 
                 <Transition
                     enter-active-class="transition ease-in-out"
@@ -97,7 +83,7 @@ const updatePassword = () => {
                     leave-active-class="transition ease-in-out"
                     leave-to-class="opacity-0"
                 >
-                    <p v-if="form.recentlySuccessful" class="text-sm text-gray-600">Saved.</p>
+                    <p v-if="form.recentlySuccessful" class="text-sm text-neutral-600">Saved.</p>
                 </Transition>
             </div>
         </form>

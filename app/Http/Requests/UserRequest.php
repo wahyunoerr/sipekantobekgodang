@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UserRequest extends FormRequest
 {
@@ -11,32 +14,37 @@ class UserRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasRole('admin') ?? false;
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        $userId = $this->route('uuid')
+            ? User::query()->where('uuid', $this->route('uuid'))->value('id')
+            : null;
+        $biodataRequirement = $this->isMethod('post') ? 'required' : 'nullable';
+
         return [
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $this->user,
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($userId)],
             'password' => 'nullable|string|min:8',
             'role' => 'required|string|exists:roles,name',
-            'nik' => 'required|string|size:16|unique:users,nik,' . $this->user,
-            'nokk' => 'required|string|size:16',
-            'alamat' => 'required|string',
+            'nik' => [$biodataRequirement, 'digits:16', Rule::unique('users', 'nik')->ignore($userId)],
+            'nokk' => [$biodataRequirement, 'digits:16'],
+            'alamat' => [$biodataRequirement, 'string'],
             'foto' => 'nullable|string',
-            'jenis_kelamin' => 'required|in:L,P',
+            'jenis_kelamin' => [$biodataRequirement, 'in:L,P'],
             'fotocopy_kk' => 'nullable|string',
             'fotocopy_ktp' => 'nullable|string',
-            'tempat_lahir' => 'required|string',
-            'tanggal_lahir' => 'required|date',
-            'agama' => 'required|string',
-            'pekerjaan' => 'required|string',
+            'tempat_lahir' => [$biodataRequirement, 'string'],
+            'tanggal_lahir' => [$biodataRequirement, 'date'],
+            'agama' => [$biodataRequirement, 'string'],
+            'pekerjaan' => [$biodataRequirement, 'string'],
         ];
     }
 

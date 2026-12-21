@@ -36,6 +36,21 @@ return [
             'throw' => false,
         ],
 
+        'private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'visibility' => 'private',
+            'permissions' => [
+                'file' => [
+                    'private' => 0600,
+                ],
+                'dir' => [
+                    'private' => 0700,
+                ],
+            ],
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

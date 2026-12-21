@@ -7,8 +7,8 @@ on:
     branches: [main]
 
 env:
-  PHP_VERSION: '8.4'
-  NODE_VERSION: '20'
+  PHP_VERSION: "8.4"
+  NODE_VERSION: "20"
 
 jobs:
   lint-and-test:
@@ -20,11 +20,11 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: sipekantobekgodang_test
-        ports: ['3306:3306']
+        ports: ["3306:3306"]
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
       redis:
         image: redis:7-alpine
-        ports: ['6379:6379']
+        ports: ["6379:6379"]
         options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
@@ -43,7 +43,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          cache: "npm"
 
       - name: Cache Composer packages
         uses: actions/cache@v4
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          cache: "npm"
       - run: npm ci
       - run: npm run build
 

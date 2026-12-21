@@ -1,188 +1,265 @@
 <template>
-
     <Head title="Users" />
 
-    <AuthenticatedLayout>
-        <template #header>
-            Users
-        </template>
+    <AuthenticatedLayout
+        header="Manajemen Pengguna"
+        description="Kelola data pengguna dan hak akses sistem"
+    >
+        <!-- Header Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8">
+            <div>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-heading-lg text-neutral-900 font-bold">{{ pageTitle }}</h2>
+                        <p class="text-body-sm text-neutral-500">Kelola data pengguna dan hak akses sistem</p>
+                    </div>
+                </div>
+            </div>
 
-        <div class="max-w-7xl mx-auto sm:px-8 lg:px-2">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 bg-white border-b border-gray-200">
-                    <div class="flex flex-col sm:flex-row justify-between mb-4">
-                        <form @submit.prevent="searchUsers" class="relative w-full sm:max-w-xs mb-4 sm:mb-0">
-                            <input v-model="q" type="text" placeholder="Search users..."
-                                class="input input-bordered w-full pl-10 pr-4 py-2 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                    viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M21 21l-4.35-4.35m1.35-5.65a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                            </div>
-                        </form>
-                        <div class="flex justify-center sm:justify-end">
-                            <button @click="createUser"
-                                class="btn btn-primary bg-blue-500 p-2 rounded font-bold text-white">
-                                Create
-                            </button>
-                        </div>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        #
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Name
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Email
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Role
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        NIK
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        NOKK
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                <tr v-if="users.data.length === 0">
-                                    <td colspan="7"
-                                        class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
-                                        No users found. Please try a different search.
-                                    </td>
-                                </tr>
-                                <tr v-for="(user, index) in users.data" :key="user.uuid">
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ index + 1 }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ user.name }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ user.email }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ user.roles[0]?.name || 'No Role' }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ user.nik.substring(0, 3) + '****' }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ user.nokk.substring(0, 3) + '****' }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        <button @click="showUser(user.uuid)"
-                                            class="btn btn-info bg-blue-500 p-2 rounded mr-2">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white"
-                                                viewBox="0 0 24 24" fill="currentColor">
-                                                <path
-                                                    d="M12 4.5c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16.5c-4.14 0-7.5-3.36-7.5-7.5s3.36-7.5 7.5-7.5 7.5 3.36 7.5 7.5-3.36 7.5-7.5 7.5zm-1-11h2v6h-2zm0 8h2v2h-2z" />
-                                            </svg>
-                                        </button>
-                                        <button @click="editUser(user.uuid)"
-                                            class="btn btn-secondary bg-indigo-500 p-2 rounded mr-2">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white"
-                                                viewBox="0 0 576 512" fill="currentColor">
-                                                <path
-                                                    d="M402.6 83.2l90.2 90.2c3.8 3.8 3.8 10 0 13.8L274.4 405.6l-92.8 10.3c-12.4 1.4-22.9-9.1-21.5-21.5l10.3-92.8L388.8 83.2c3.8-3.8 10-3.8 13.8 0zm162-22.9l-48.8-48.8c-15.2-15.2-39.9-15.2-55.2 0l-35.4 35.4c-3.8 3.8-3.8 10 0 13.8l90.2 90.2c3.8 3.8 10 3.8 13.8 0l35.4-35.4c15.2-15.3 15.2-40 0-55.2zM384 346.2V448H64V128h229.8c3.2 0 6.2-1.3 8.5-3.5l40-40c7.6-7.6 2.2-20.5-8.5-20.5H48C21.5 64 0 85.5 0 112v352c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48V306.2c0-10.7-12.9-16-20.5-8.5l-40 40c-2.2 2.3-3.5 5.3-3.5 8.5z" />
-                                            </svg>
-                                        </button>
-                                        <button @click="deleteUser(user.uuid)"
-                                            class="btn btn-danger bg-red-500 p-2 rounded">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white"
-                                                viewBox="0 0 20 20" fill="currentColor">
-                                                <path fill-rule="evenodd"
-                                                    d="M6 2a1 1 0 00-1 1v1H3a1 1 0 100 2h1v10a2 2 0 002 2h8a2 2 0 002-2V6h1a1 1 0 100-2h-2V3a1 1 0 00-1-1H6zm3 4a1 1 0 112 0v8a1 1 0 11-2 0V6z"
-                                                    clip-rule="evenodd" />
-                                            </svg>
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="mt-4 flex justify-center">
-                        <pagination :links="users.links" />
-                    </div>
+            <div class="flex items-center gap-3">
+                <BaseInput
+                    v-model="q"
+                    placeholder="Cari pengguna..."
+                    label=""
+                    class="w-full sm:w-80"
+                    :class="{ 'border-neutral-300 focus:ring-primary-500': true }"
+                />
+                <BaseButton
+                    variant="primary"
+                    size="md"
+                    @click="createUser"
+                    class="whitespace-nowrap"
+                >
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Tambah Pengguna
+                </BaseButton>
+            </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="card-base">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-neutral-100 bg-neutral-50">
+                            <th class="px-6 py-4 text-xs font-semibold text-neutral-500 uppercase tracking-wider">No</th>
+                            <th class="px-6 py-4 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Nama</th>
+                            <th class="px-6 py-4 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Email</th>
+                            <th class="px-6 py-4 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Role</th>
+                            <th class="px-6 py-4 text-xs font-semibold text-neutral-500 uppercase tracking-wider">NIK</th>
+                            <th class="px-6 py-4 text-xs font-semibold text-neutral-500 uppercase tracking-wider text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-neutral-100">
+                        <tr v-if="usersFiltered.length === 0" class="text-center py-12">
+                            <td colspan="6" class="text-neutral-500 text-sm">
+                                Tidak ada pengguna yang ditemukan. Coba kata kunci pencarian lain.
+                            </td>
+                        </tr>
+                        <tr
+                            v-for="(user, index) in usersFiltered"
+                            :key="user.uuid"
+                            class="hover:bg-neutral-50 transition-colors group"
+                        >
+                            <td class="px-6 py-4 text-sm text-neutral-500 whitespace-nowrap">
+                                {{ index + 1 }}
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" :class="userAvatarColor(user)">
+                                        <span class="text-xs font-medium">{{ userInitial(user) }}</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-neutral-900 group-hover:text-primary-600 transition-colors">
+                                            {{ user.name }}
+                                        </p>
+                                        <p v-if="user.email" class="text-xs text-neutral-400">
+                                            {{ user.email }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-neutral-900 whitespace-nowrap">
+                                {{ user.email }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="badge" :class="roleBadgeClass(user)">
+                                    {{ user.roles && user.roles.length > 0 ? user.roles[0].name : 'No Role' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-neutral-900 whitespace-nowrap">
+                                {{ maskNik(user.nik) }}
+                            </td>
+                            <td class="px-6 py-4 text-right whitespace-nowrap">
+                                <div class="flex items-center gap-2 justify-end">
+                                    <BaseButton
+                                        variant="ghost"
+                                        size="sm"
+                                        @click="showUser(user.uuid)"
+                                        class="text-neutral-600 hover:text-primary-600 hover:bg-neutral-100"
+                                        title="Lihat Detail"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.483 7.769 7.164 5 12 5c4.837 0 8.518 2.769 9.542 7m-1.956 0c0 .967-.087 1.891-.258 2.795-.258 1.365-.71 2.51-1.37 3.43-.58.82-1.283 1.52-2.07 2.07-.92.66-2.065 1.112-3.43 1.37-.904.171-1.828.258-2.795.258h-.014c-.967 0-1.891-.087-2.795-.258-.805-.25-1.49-.756-2.07-2.07-.66-.92-1.112-2.065-1.37-3.43-.17-.903-.258-1.828-.258-2.795z"></path>
+                                        </svg>
+                                    </BaseButton>
+                                    <BaseButton
+                                        variant="ghost"
+                                        size="sm"
+                                        @click="editUser(user.uuid)"
+                                        class="text-neutral-600 hover:text-primary-600 hover:bg-neutral-100"
+                                        title="Ubah Data"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"></path>
+                                        </svg>
+                                    </BaseButton>
+                                    <BaseButton
+                                        variant="danger"
+                                        size="sm"
+                                        @click="confirmDelete(user)"
+                                        class="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                        title="Hapus"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </BaseButton>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div v-if="usersFiltered.length > 0" class="px-6 py-4 border-t border-neutral-100 bg-neutral-50 flex items-center justify-between">
+                <div class="text-sm text-neutral-500">
+                    Menampilkan {{ usersFiltered.length }} data
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        v-if="pagination.current_page > 1"
+                        @click="changePage(pagination.current_page - 1)"
+                        class="px-3 py-2 rounded-lg border border-neutral-300 text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    >
+                        Sebelumnya
+                    </button>
+                    <span class="text-sm text-neutral-600">
+                        Halaman {{ pagination.current_page }} dari {{ pagination.last_page }}
+                    </span>
+                    <button
+                        v-if="pagination.current_page < pagination.last_page"
+                        @click="changePage(pagination.current_page + 1)"
+                        class="px-3 py-2 rounded-lg border border-neutral-300 text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    >
+                        Selanjutnya
+                    </button>
                 </div>
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
 
-<script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import Pagination from '@/Components/Pagination.vue';
-import { Head, usePage, router } from '@inertiajs/vue3';
-import Swal from 'sweetalert2';
-import { ref } from 'vue';
+<script setup lang="ts">
+import BaseButton from "@/Components/ui/BaseButton.vue";
+import BaseInput from "@/Components/ui/BaseInput.vue";
+import { Head, usePage, router } from "@inertiajs/vue3";
+import { ref, computed } from "vue";
 
-const { props } = usePage();
-const users = ref(props.users);
-const q = ref('');
+const page = usePage();
 
-const searchUsers = () => {
-    router.get(route('users.index'), { q: q.value }, {
-        preserveState: true,
-        onSuccess: (page) => {
-            users.value = page.props.users;
-        }
-    });
+const users = ref(page.props.users?.data || []);
+const q = ref("");
+const pagination = ref(page.props.users || {});
+
+const usersFiltered = computed(() => {
+    if (!q.value) return users.value;
+    const query = q.value.toLowerCase();
+    return users.value.filter(
+        (user: any) =>
+            user.name?.toLowerCase().includes(query) ||
+            user.email?.toLowerCase().includes(query) ||
+            user.nik?.includes(query)
+    );
+});
+
+const pageTitle = "Manajemen Pengguna";
+
+const userInitial = (user: any) => {
+    const name = user.name || "U";
+    return name.charAt(0).toUpperCase();
+};
+
+const userAvatarColor = (user: any) => {
+    const colors = [
+        "bg-blue-100 text-blue-600",
+        "bg-green-100 text-green-600",
+        "bg-purple-100 text-purple-600",
+        "bg-indigo-100 text-indigo-600",
+        "bg-pink-100 text-pink-600",
+        "bg-teal-100 text-teal-600",
+    ];
+    const index = (user.id || user.uuid || 0) % colors.length;
+    return colors[index];
+};
+
+const maskNik = (nik: string) => {
+    if (!nik) return "—";
+    if (nik.length <= 3) return nik;
+    return nik.substring(0, 3) + "****";
+};
+
+const roleBadgeClass = (user: any) => {
+    const roleName = (user.roles && user.roles.length > 0 ? user.roles[0].name : "")?.toLowerCase();
+    if (roleName === "admin") return "badge-primary";
+    if (roleName === "user" || roleName === "member") return "badge-neutral";
+    return "badge-success";
 };
 
 const createUser = () => {
-    router.get(route('users.create'));
+    router.get(route("users.create"));
 };
 
-const editUser = (uuid) => {
-    router.get(route('users.edit', { uuid }));
+const showUser = (uuid: string) => {
+    router.get(route("users.show", { uuid }));
 };
 
-const deleteUser = (uuid) => {
-    Swal.fire({
-        title: 'Are you sure?',
-        text: "You won't be able to revert this!",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
-        confirmButtonText: 'Yes, delete it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            router.delete(route('users.destroy', { user: uuid }), {
-                onSuccess: () => {
-                    Swal.fire(
-                        'Deleted!',
-                        'User has been deleted.',
-                        'success'
-                    );
-                    searchUsers();
-                }
-            });
-        }
+const editUser = (uuid: string) => {
+    router.get(route("users.edit", { uuid }));
+};
+
+const confirmDelete = (user: any) => {
+    if (window.confirm(`Yakin ingin menghapus pengguna ${user.name}?`)) {
+        router.delete(route("users.destroy", { uuid: user.uuid }), {
+            onSuccess: () => {
+                const idx = users.value.findIndex((u: any) => u.uuid === user.uuid);
+                if (idx > -1) users.value.splice(idx, 1);
+            },
+            onError: () => {
+                alert("Gagal menghapus pengguna. Coba lagi.");
+            },
+        });
+    }
+};
+
+const changePage = (pageNum: number) => {
+    router.get(route("users.index"), { page: pageNum, q: q.value }, {
+        preserveState: true,
+        onSuccess: (page: any) => {
+            users.value = page.props.users?.data || [];
+            pagination.value = page.props.users || {};
+        },
     });
 };
-
-const showUser = (uuid) => {
-    router.get(route('users.show', { uuid }));
-};
 </script>
+
+<style scoped></style>

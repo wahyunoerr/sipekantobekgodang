@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,10 +53,27 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        $deleted = DB::transaction(function () use ($user): bool {
+            $lockedUser = User::query()
+                ->lockForUpdate()
+                ->findOrFail($user->getKey());
+
+            if ($lockedUser->pengajuans()->exists()) {
+                return false;
+            }
+
+            $lockedUser->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return Redirect::route('profile.edit')->withErrors([
+                'account' => 'Akun yang memiliki arsip pengajuan tidak dapat dihapus.',
+            ]);
+        }
+
         Auth::logout();
-
-        $user->delete();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

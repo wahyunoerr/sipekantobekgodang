@@ -24,23 +24,23 @@
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">NIK</label>
-                        <p class="text-gray-900">{{ user.nik.substring(0, 3) + '****' }}</p>
+                        <p class="text-gray-900">{{ user.nik ? user.nik.substring(0, 3) + '****' : 'Belum diisi' }}</p>
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">No KK</label>
-                        <p class="text-gray-900">{{ user.nokk.substring(0, 3) + '****' }}</p>
+                        <p class="text-gray-900">{{ user.nokk ? user.nokk.substring(0, 3) + '****' : 'Belum diisi' }}</p>
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">Alamat</label>
-                        <p class="text-gray-900">{{ user.alamat }}</p>
+                        <p class="text-gray-900">{{ user.alamat || 'Belum diisi' }}</p>
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">Jenis Kelamin</label>
-                        <p class="text-gray-900">{{ user.jenis_kelamin }}</p>
+                        <p class="text-gray-900">{{ user.jenis_kelamin || 'Belum diisi' }}</p>
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">Tempat Lahir</label>
-                        <p class="text-gray-900">{{ user.tempat_lahir }}</p>
+                        <p class="text-gray-900">{{ user.tempat_lahir || 'Belum diisi' }}</p>
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">Tanggal Lahir</label>
@@ -48,11 +48,11 @@
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">Agama</label>
-                        <p class="text-gray-900">{{ user.agama }}</p>
+                        <p class="text-gray-900">{{ user.agama || 'Belum diisi' }}</p>
                     </div>
                     <div class="mb-4">
                         <label class="block text-gray-700 text-sm font-bold mb-2">Pekerjaan</label>
-                        <p class="text-gray-900">{{ user.pekerjaan }}</p>
+                        <p class="text-gray-900">{{ user.pekerjaan || 'Belum diisi' }}</p>
                     </div>
                 </div>
                 <div class="flex justify-end space-x-4">
@@ -66,7 +66,7 @@
     </AuthenticatedLayout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, usePage, router } from '@inertiajs/vue3';
 import { onMounted } from 'vue';
@@ -91,12 +91,10 @@ const goBack = () => {
     router.get(route('users.index'));
 };
 
-const formatDate = (dateString) => {
-    const options = { day: 'numeric', month: 'short', year: 'numeric' };
+const formatDate = (dateString: string | null) => {
+    if (!dateString) return 'Belum diisi';
+
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
     return new Date(dateString).toLocaleDateString('en-GB', options);
 };
 </script>
-
-<style scoped>
-/* Add your styles here */
-</style>

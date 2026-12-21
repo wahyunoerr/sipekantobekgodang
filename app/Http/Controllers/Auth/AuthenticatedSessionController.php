@@ -34,6 +34,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if (! $request->user()->hasRole('admin')) {
+            return redirect()->intended(route('pengajuan.riwayat'));
+        }
+
         return redirect()->intended(RouteServiceProvider::HOME);
     }
 

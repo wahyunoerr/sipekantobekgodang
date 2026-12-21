@@ -30,18 +30,18 @@
                         </div>
                         <div class="mb-4">
                             <label for="nik" class="block text-gray-700 text-sm font-bold mb-2">NIK</label>
-                            <input type="text" v-model="form.nik" id="nik" required placeholder="Enter NIK"
+                            <input type="text" v-model="form.nik" id="nik" placeholder="Enter NIK"
                                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
                         <div class="mb-4">
                             <label for="nokk" class="block text-gray-700 text-sm font-bold mb-2">No KK</label>
-                            <input type="text" v-model="form.nokk" id="nokk" required placeholder="Enter No KK"
+                            <input type="text" v-model="form.nokk" id="nokk" placeholder="Enter No KK"
                                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
                         <div class="mb-4">
                             <label for="jenis_kelamin" class="block text-gray-700 text-sm font-bold mb-2">Jenis
                                 Kelamin</label>
-                            <select v-model="form.jenis_kelamin" id="jenis_kelamin" required
+                            <select v-model="form.jenis_kelamin" id="jenis_kelamin"
                                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                                 <option value="L">Laki-laki</option>
                                 <option value="P">Perempuan</option>
@@ -50,25 +50,25 @@
                         <div class="mb-4">
                             <label for="tempat_lahir" class="block text-gray-700 text-sm font-bold mb-2">Tempat
                                 Lahir</label>
-                            <input type="text" v-model="form.tempat_lahir" id="tempat_lahir" required
+                            <input type="text" v-model="form.tempat_lahir" id="tempat_lahir"
                                 placeholder="Enter Tempat Lahir"
                                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
                         <div class="mb-4">
                             <label for="tanggal_lahir" class="block text-gray-700 text-sm font-bold mb-2">Tanggal
                                 Lahir</label>
-                            <input type="date" v-model="form.tanggal_lahir" id="tanggal_lahir" required
+                            <input type="date" v-model="form.tanggal_lahir" id="tanggal_lahir"
                                 placeholder="Enter Tanggal Lahir"
                                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
                         <div class="mb-4">
                             <label for="agama" class="block text-gray-700 text-sm font-bold mb-2">Agama</label>
-                            <input type="text" v-model="form.agama" id="agama" required placeholder="Enter Agama"
+                            <input type="text" v-model="form.agama" id="agama" placeholder="Enter Agama"
                                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
                         <div class="mb-4">
                             <label for="pekerjaan" class="block text-gray-700 text-sm font-bold mb-2">Pekerjaan</label>
-                            <input type="text" v-model="form.pekerjaan" id="pekerjaan" required
+                            <input type="text" v-model="form.pekerjaan" id="pekerjaan"
                                 placeholder="Enter Pekerjaan"
                                 class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
@@ -88,7 +88,7 @@
                     </div>
                     <div class="mb-4">
                         <label for="alamat" class="block text-gray-700 text-sm font-bold mb-2">Alamat</label>
-                        <textarea v-model="form.alamat" id="alamat" required placeholder="Enter Alamat"
+                        <textarea v-model="form.alamat" id="alamat" placeholder="Enter Alamat"
                             class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
                     </div>
                     <div class="flex justify-end space-x-4">
@@ -107,7 +107,7 @@
     </AuthenticatedLayout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import Swal from 'sweetalert2';
@@ -135,22 +135,15 @@ onMounted(() => {
     form.name = props.user.name;
     form.email = props.user.email;
     form.role = props.user.roles && props.user.roles.length > 0 ? props.user.roles[0].name : '';
-    form.nik = maskSensitiveData(props.user.nik);
-    form.nokk = maskSensitiveData(props.user.nokk);
-    form.alamat = props.user.alamat;
-    form.jenis_kelamin = props.user.jenis_kelamin;
-    form.tempat_lahir = props.user.tempat_lahir;
-    form.tanggal_lahir = props.user.tanggal_lahir;
-    form.agama = props.user.agama;
-    form.pekerjaan = props.user.pekerjaan;
+    form.nik = props.user.nik ?? '';
+    form.nokk = props.user.nokk ?? '';
+    form.alamat = props.user.alamat ?? '';
+    form.jenis_kelamin = props.user.jenis_kelamin ?? '';
+    form.tempat_lahir = props.user.tempat_lahir ?? '';
+    form.tanggal_lahir = props.user.tanggal_lahir ?? '';
+    form.agama = props.user.agama ?? '';
+    form.pekerjaan = props.user.pekerjaan ?? '';
 });
-
-const maskSensitiveData = (data) => {
-    if (data.length > 3) {
-        return data.substring(0, 3) + '*'.repeat(data.length - 3);
-    }
-    return data;
-};
 
 const submit = () => {
     if (form.password && form.password !== retypePassword.value) {
@@ -162,7 +155,7 @@ const submit = () => {
         return;
     }
 
-    form.put(route('users.update', { uuid: props.user.uuid }), {
+    form.put(route("users.update", { uuid: props.user.uuid }), {
         onSuccess: () => {
             Swal.fire({
                 icon: 'success',
@@ -187,5 +180,4 @@ const goBack = () => {
 </script>
 
 <style scoped>
-/* Add your styles here */
 </style>

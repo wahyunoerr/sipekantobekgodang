@@ -17,7 +17,6 @@ class HandleInertiaRequests extends Middleware
     /**
      * Determine the current asset version.
      *
-     * @param \Illuminate\Http\Request $request
      * @return string|null
      */
     public function version(Request $request)
@@ -28,18 +27,31 @@ class HandleInertiaRequests extends Middleware
     /**
      * Define the props that are shared by default.
      *
-     * @param \Illuminate\Http\Request $request
      * @return array
      */
     public function share(Request $request)
     {
+        $user = $request->user();
+
+        $sharedAuth = $user
+            ? array_merge(
+                $user->only(['id', 'uuid', 'name', 'email']),
+                [
+                    'roles' => $user->getRoleNames()->all(),
+                    'unread_notifications_count' => $user->unread_notifications_count,
+                    'notifications' => $user->notifications()->limit(10)->get()->toArray(),
+                ],
+            )
+            : null;
+
         return array_merge(parent::share($request), [
             'auth' => [
-                'user' => $request->user(),
+                'user' => $sharedAuth,
             ],
             'flash' => function () use ($request) {
                 return [
                     'success' => $request->session()->get('success'),
+                    'info' => $request->session()->get('info'),
                 ];
             },
             'showingMobileMenu' => false,

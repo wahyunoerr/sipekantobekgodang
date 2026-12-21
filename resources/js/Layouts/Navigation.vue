@@ -1,107 +1,79 @@
 <template>
-    <div :class="$page.props.showingMobileMenu ? 'block' : 'hidden'" @click="$page.props.showingMobileMenu = false"
-        class="fixed inset-0 z-20 bg-black opacity-50 transition-opacity lg:hidden"></div>
-
-    <div :class="$page.props.showingMobileMenu ? 'translate-x-0 ease-out' : '-translate-x-full ease-in'"
-        class="overflow-y-auto fixed inset-y-0 left-0 z-30 w-64 bg-stone-50 transition duration-300 transform lg:translate-x-0 lg:static lg:inset-0">
-        <div class="flex justify-center items-center mt-8">
-            <div class="flex items-center">
-                <img src="/tobekgodang.png" alt="" width="180px">
-
-                <span class="mx-2 text-2xl font-semibold text-black"></span>
-            </div>
-        </div>
-
-        <nav class="mt-10" x-data="{ isMultiLevelMenuOpen: false }">
-            <nav-link :href="route('dashboard')" :active="route().current('dashboard')">
-                <template #icon>
-                    <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
-                    </svg>
-                </template>
-                Dashboard
-            </nav-link>
-
-            <nav-link :href="route('users.index')" :active="route().current('users.index')">
-                <template #icon>
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
-                        </path>
-                    </svg>
-                </template>
-                Users
-            </nav-link>
-            <nav-link :href="route('roles.index')" :active="route().current('roles.index')">
-                <template #icon>
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M16 11V5a1 1 0 00-1-1H9a1 1 0 00-1 1v6M4 15h16M4 19h16"></path>
-                    </svg>
-                </template>
-                Roles
-            </nav-link>
-
-            <a class="flex items-center mt-4 py-2 px-6 text-gray-700" href="#" @click="showingSurat = !showingSurat"
-                :class="{ 'bg-indigo-600 text-stone-50 rounded-lg': route().current('jenis-forms.index') || route().current('persyaratan.index') }">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zM14 2v6h6M16 13H8m0 4h8" />
-                </svg>
-                <span class="mx-3">Surat</span>
-            </a>
-            <transition enter-to-class="transition-all duration-300 ease-in-out" enter-from-class="max-h-0 opacity-25"
-                leave-from-class="opacity-100 max-h-xl" leave-to-class="max-h-0 opacity-0">
-                <div
-                    v-show="showingSurat || route().current('jenis-forms.index') || route().current('persyaratan.index') || route().current('jenis-surats.index')">
-                    <ul class="overflow-hidden p-2 mx-4 mt-2 space-y-2 text-sm font-medium text-white bg-gray-700 bg-opacity-50 rounded-md shadow-inner"
-                        aria-label="submenu">
-                        <li class="px-2 py-1 transition-colors duration-150"
-                            :class="{ 'bg-stone-50 text-gray-700 rounded-lg': route().current('jenis-forms.index') }">
-                            <Link class="w-full" :href="route('jenis-forms.index')">Jenis Form</Link>
-                        </li>
-                        <li class="px-2 py-1 transition-colors duration-150"
-                            :class="{ 'bg-stone-50 text-gray-700 rounded-lg': route().current('persyaratan.index') }">
-                            <Link class="w-full" :href="route('persyaratan.index')">Persyaratan</Link>
-                        </li>
-                        <li class="px-2 py-1 transition-colors duration-150"
-                            :class="{ 'bg-stone-50 text-gray-700 rounded-lg': route().current('jenis-surats.index') }">
-                            <Link class="w-full" :href="route('jenis-surats.index')">Jenis Surat</Link>
-                        </li>
-                    </ul>
+    <div>
+        <button v-if="mobileOpen" type="button" aria-label="Tutup menu" class="fixed inset-0 z-40 bg-neutral-950/30 lg:hidden" @click="$emit('close')"></button>
+        <aside :class="[mobileOpen ? 'translate-x-0' : '-translate-x-full', 'fixed inset-y-0 left-0 z-50 w-64 border-r border-neutral-200 bg-white shadow-xl transition-transform duration-200 lg:translate-x-0 lg:shadow-sm']">
+            <!-- Logo & App Name -->
+            <div class="h-16 flex items-center justify-between px-5 border-b border-neutral-100">
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl border border-neutral-200 bg-white p-1 shadow-sm">
+                    <img src="/tobekgodang.png" alt="Logo TobekGodang" class="h-full w-full object-contain" />
                 </div>
-            </transition>
-        </nav>
-    </div>
+                <button type="button" class="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 lg:hidden" aria-label="Tutup menu" @click="$emit('close')">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
 
+            <!-- Navigation -->
+            <nav class="mt-6 px-3 space-y-1">
+                <template v-if="isAdmin">
+                    <nav-link href="/dashboard" :active="currentPath === '/dashboard'" icon="dashboard">
+                        Dashboard
+                    </nav-link>
+                    <nav-link href="/users" :active="currentPath.startsWith('/users')" icon="users">
+                        Users
+                    </nav-link>
+                    <nav-link href="/roles" :active="currentPath.startsWith('/roles')" icon="roles">
+                        Roles
+                    </nav-link>
+
+                    <div class="mt-4 border-t border-neutral-100 pt-4">
+                        <div class="mb-2 flex items-center px-3">
+                            <span class="rounded bg-surface-100 px-2 py-1 text-xs font-semibold uppercase text-neutral-600">Surat</span>
+                        </div>
+                        <nav-link href="/jenis-forms" :active="currentPath.startsWith('/jenis-forms')" icon="jenis-forms" size="sm">
+                            Jenis Form
+                        </nav-link>
+                        <nav-link href="/persyaratan" :active="currentPath.startsWith('/persyaratan')" icon="persyaratan" size="sm">
+                            Persyaratan
+                        </nav-link>
+                        <nav-link href="/jenis-surats" :active="currentPath.startsWith('/jenis-surats')" icon="jenis-surats" size="sm">
+                            Jenis Surat
+                        </nav-link>
+                        <nav-link href="/admin/pengajuan" :active="currentPath.startsWith('/admin/pengajuan')" icon="jenis-surats" size="sm">
+                            Pengajuan Masuk
+                        </nav-link>
+                    </div>
+                </template>
+                <template v-else>
+                    <nav-link href="/pengajuan/riwayat" :active="currentPath.startsWith('/pengajuan/riwayat')" icon="dashboard">
+                        Riwayat Pengajuan
+                    </nav-link>
+                    <nav-link href="/profile" :active="currentPath.startsWith('/profile')" icon="users">
+                        Profil Saya
+                    </nav-link>
+                </template>
+            </nav>
+        </aside>
+    </div>
 </template>
 
-<script>
-import NavLink from '@/Components/NavLink.vue';
-import { Link } from '@inertiajs/vue3';
-import { ref } from 'vue'
+<script setup lang="ts">
+import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
+import NavLink from '@/Components/ui/NavLink.vue'
 
-export default {
-    components: {
-        NavLink,
-        Link,
-    },
-
-    setup() {
-        let showingSurat = ref(false)
-
-        return {
-            showingSurat
-        }
-    },
-}
+const page = usePage<{
+    auth: {
+        user: {
+            roles: string[]
+        } | null
+    }
+}>()
+const isAdmin = computed(() => page.props.auth?.user?.roles?.includes('admin') ?? false)
+const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
+defineProps<{ mobileOpen: boolean }>()
+defineEmits<{ close: [] }>()
 </script>
 
 <style scoped></style>

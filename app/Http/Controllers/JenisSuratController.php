@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\JenisSuratRequest;
+use App\Models\JenisForm;
 use App\Models\JenisSurat;
 use App\Models\Persyaratan;
-use App\Models\JenisForm;
-use App\Http\Requests\JenisSuratRequest;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -19,16 +19,17 @@ class JenisSuratController extends Controller
         $query = JenisSurat::with(['form', 'persyaratans']);
 
         if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%' . $request->q . '%')
+            $query->where('name', 'like', '%'.$request->q.'%')
                 ->orWhereHas('form', function ($q) use ($request) {
-                    $q->where('name', 'like', '%' . $request->q . '%');
+                    $q->where('name', 'like', '%'.$request->q.'%');
                 })
                 ->orWhereHas('persyaratans', function ($q) use ($request) {
-                    $q->where('name', 'like', '%' . $request->q . '%');
+                    $q->where('name', 'like', '%'.$request->q.'%');
                 });
         }
 
         $jenisSurats = $query->latest()->paginate(10);
+
         return Inertia::render('JenisSurat/Index', ['jenisSurats' => $jenisSurats]);
     }
 
@@ -39,9 +40,10 @@ class JenisSuratController extends Controller
     {
         $forms = JenisForm::all();
         $persyaratans = Persyaratan::all();
+
         return Inertia::render('JenisSurat/Create', [
             'forms' => $forms,
-            'persyaratans' => $persyaratans
+            'persyaratans' => $persyaratans,
         ]);
     }
 
@@ -52,6 +54,7 @@ class JenisSuratController extends Controller
     {
         $jenisSurat = JenisSurat::create($request->validated());
         $jenisSurat->persyaratans()->sync($request->input('persyaratan_ids', []));
+
         return redirect()->route('jenis-surats.index')->with('success', 'Jenis Surat berhasil ditambahkan.');
     }
 
@@ -71,12 +74,14 @@ class JenisSuratController extends Controller
         $forms = JenisForm::all();
         $persyaratans = Persyaratan::all()->map(function ($persyaratan) use ($jenisSurat) {
             $persyaratan->checked = $jenisSurat->persyaratans->contains($persyaratan->id);
+
             return $persyaratan;
         });
+
         return Inertia::render('JenisSurat/Edit', [
             'jenisSurat' => $jenisSurat,
             'forms' => $forms,
-            'persyaratans' => $persyaratans
+            'persyaratans' => $persyaratans,
         ]);
     }
 
@@ -87,6 +92,7 @@ class JenisSuratController extends Controller
     {
         $jenisSurat->update($request->validated());
         $jenisSurat->persyaratans()->sync($request->input('persyaratan_ids', []));
+
         return redirect()->route('jenis-surats.index')->with('success', 'Jenis Surat berhasil diperbarui.');
     }
 
@@ -96,6 +102,7 @@ class JenisSuratController extends Controller
     public function destroy(JenisSurat $jenisSurat)
     {
         $jenisSurat->delete();
+
         return redirect()->route('jenis-surats.index')->with('success', 'Jenis Surat berhasil dihapus.');
     }
 }

@@ -3,16 +3,22 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Traits\HasNotifications;
+use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Notifications\RoutesNotifications;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
-use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, HasRoles;
+    use HasApiTokens, HasFactory, HasNotifications, HasRoles, RoutesNotifications {
+        HasNotifications::notify insteadof RoutesNotifications;
+        RoutesNotifications::notify as notifyViaChannels;
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -55,6 +61,16 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    public function pengajuans(): HasMany
+    {
+        return $this->hasMany(PengajuanSurat::class);
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notifyViaChannels(new ResetPasswordNotification($token));
+    }
 
     protected static function boot()
     {

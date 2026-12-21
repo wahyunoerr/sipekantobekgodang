@@ -51,7 +51,7 @@
     </AuthenticatedLayout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import Swal from 'sweetalert2';
@@ -92,5 +92,4 @@ const goBack = () => {
 </script>
 
 <style scoped>
-/* Add your styles here */
 </style>

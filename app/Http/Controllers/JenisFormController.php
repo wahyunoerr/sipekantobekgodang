@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\JenisForm;
 use App\Http\Requests\JenisFormRequest;
+use App\Models\JenisForm;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -14,9 +14,10 @@ class JenisFormController extends Controller
         $query = JenisForm::query();
 
         if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%' . $request->q . '%');
+            $query->where('name', 'like', '%'.$request->q.'%');
         }
         $jenisForms = $query->latest()->paginate(10);
+
         return Inertia::render('JenisForms/Index', ['jenisForms' => $jenisForms]);
     }
 
@@ -28,6 +29,7 @@ class JenisFormController extends Controller
     public function store(JenisFormRequest $request)
     {
         JenisForm::create($request->validated());
+
         return redirect()->route('jenis-forms.index');
     }
 
@@ -44,12 +46,14 @@ class JenisFormController extends Controller
     public function update(JenisFormRequest $request, JenisForm $jenisForm)
     {
         $jenisForm->update($request->validated());
+
         return redirect()->route('jenis-forms.index');
     }
 
     public function destroy(JenisForm $jenisForm)
     {
         $jenisForm->delete();
+
         return redirect()->route('jenis-forms.index');
     }
 }

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RoleRequest;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
 use Inertia\Inertia;
+use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
@@ -17,10 +17,11 @@ class RoleController extends Controller
         $query = Role::query();
 
         if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%' . $request->q . '%');
+            $query->where('name', 'like', '%'.$request->q.'%');
         }
 
         $roles = $query->latest()->paginate(10);
+
         return Inertia::render('Roles/Index', compact('roles'));
     }
 
@@ -65,7 +66,7 @@ class RoleController extends Controller
     public function update(Request $request, Role $role)
     {
         $request->validate([
-            'name' => 'required|unique:roles,name,' . $role->id,
+            'name' => 'required|unique:roles,name,'.$role->id,
         ]);
 
         $role->update($request->only('name'));

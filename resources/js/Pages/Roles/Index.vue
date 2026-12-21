@@ -93,7 +93,7 @@
     </AuthenticatedLayout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { Head, Link, usePage, router } from '@inertiajs/vue3';
@@ -148,5 +148,4 @@ const deleteRole = (id) => {
 </script>
 
 <style scoped>
-/* Add your styles here */
 </style>

@@ -3,50 +3,64 @@
 
     <GuestLayout>
         <Link href="/" class="mb-4 flex items-center justify-center">
-            <ApplicationLogo class="h-20 w-20 fill-current text-gray-500" />
+            <ApplicationLogo class="h-20 w-20 fill-current text-neutral-500" />
         </Link>
 
         <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" value="Email" />
-                <TextInput id="email" type="email" class="mt-1 block w-full" v-model="form.email" required autofocus autocomplete="username" />
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
+            <BaseInput
+                id="email"
+                name="email"
+                type="email"
+                v-model="form.email"
+                label="Email"
+                required
+                autofocus
+                autocomplete="username"
+                :error-message="form.errors.email"
+            />
 
-            <div class="mt-3">
-                <InputLabel for="password" value="Password" />
-                <TextInput id="password" type="password" class="mt-1 block w-full" v-model="form.password" required autocomplete="new-password" />
-                <InputError class="mt-2" :message="form.errors.password" />
-            </div>
+            <BaseInput
+                id="password"
+                name="password"
+                type="password"
+                v-model="form.password"
+                label="Password"
+                required
+                autocomplete="new-password"
+                :error-message="form.errors.password"
+            />
 
-            <div class="mt-3">
-                <InputLabel for="password_confirmation" value="Confirm Password" />
-                <TextInput id="password_confirmation" type="password" class="mt-1 block w-full" v-model="form.password_confirmation" required autocomplete="new-password" />
-                <InputError class="mt-2" :message="form.errors.password_confirmation" />
-            </div>
+            <BaseInput
+                id="password_confirmation"
+                name="password_confirmation"
+                type="password"
+                v-model="form.password_confirmation"
+                label="Confirm Password"
+                required
+                autocomplete="new-password"
+                :error-message="form.errors.password_confirmation"
+            />
 
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton class="w-full" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
+            <div class="mt-4">
+                <BaseButton variant="primary" class="w-full" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
                     Reset Password
-                </PrimaryButton>
+                </BaseButton>
             </div>
         </form>
     </GuestLayout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import BaseButton from '@/Components/ui/BaseButton.vue';
+import BaseInput from '@/Components/ui/BaseInput.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 
-const props = defineProps({
-    email: String,
-    token: String,
-});
+const props = defineProps<{
+    email: string;
+    token: string;
+}>();
 
 const form = useForm({
     token: props.token,

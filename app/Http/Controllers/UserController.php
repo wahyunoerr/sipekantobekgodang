@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Http\Requests\UserRequest;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Inertia;
+use Inertia\Response;
+use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
@@ -18,11 +21,12 @@ class UserController extends Controller
         $query = User::query();
 
         if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%' . $request->q . '%');
+            $query->where('name', 'like', '%'.$request->q.'%');
         }
         $users = $query->with('roles')->latest()->paginate(10);
+
         return Inertia::render('Users/Index', [
-            'users' => $users
+            'users' => $users,
         ]);
     }
 
@@ -31,8 +35,9 @@ class UserController extends Controller
         $this->authorize('create', User::class);
 
         $roles = Role::all();
+
         return Inertia::render('Users/Create', [
-            'roles' => $roles
+            'roles' => $roles,
         ]);
     }
 
@@ -48,22 +53,23 @@ class UserController extends Controller
         return redirect()->route('users.index');
     }
 
-    public function edit($uuid)
+    public function edit(string $uuid): Response
     {
         $user = User::where('uuid', $uuid)->firstOrFail();
         $roles = Role::all();
+
         return Inertia::render('Users/Edit', [
             'user' => $user,
-            'roles' => $roles
+            'roles' => $roles,
         ]);
     }
 
-    public function update(UserRequest $request, User $user)
+    public function update(UserRequest $request, User $user): RedirectResponse
     {
         $this->authorize('update', $user);
 
         $data = $request->validated();
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         } else {
             unset($data['password']);
@@ -74,11 +80,30 @@ class UserController extends Controller
         return redirect()->route('users.index');
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user): RedirectResponse
     {
         $this->authorize('delete', $user);
 
-        $user->delete();
+        $deleted = DB::transaction(function () use ($user): bool {
+            $lockedUser = User::query()
+                ->lockForUpdate()
+                ->findOrFail($user->getKey());
+
+            if ($lockedUser->pengajuans()->exists()) {
+                return false;
+            }
+
+            $lockedUser->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return back()->withErrors([
+                'user' => 'Pengguna yang memiliki arsip pengajuan tidak dapat dihapus.',
+            ]);
+        }
+
         return redirect()->route('users.index');
     }
 
@@ -87,25 +112,27 @@ class UserController extends Controller
         return $this->edit($uuid);
     }
 
-    public function updateByUuid(UserRequest $request, $uuid)
+    public function updateByUuid(UserRequest $request, string $uuid): RedirectResponse
     {
         $user = User::where('uuid', $uuid)->firstOrFail();
+
         return $this->update($request, $user);
     }
 
-    public function destroyByUuid($uuid)
+    public function destroyByUuid(string $uuid): RedirectResponse
     {
         $user = User::where('uuid', $uuid)->firstOrFail();
+
         return $this->destroy($user);
     }
 
-    public function show($uuid)
+    public function show(string $uuid): Response
     {
         $user = User::where('uuid', $uuid)->with('roles')->firstOrFail();
         $this->authorize('view', $user);
 
         return Inertia::render('Users/Show', [
-            'user' => $user
+            'user' => $user,
         ]);
     }
 }

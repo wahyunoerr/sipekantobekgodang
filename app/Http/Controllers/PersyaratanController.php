@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PersyaratanRequest;
 use App\Models\Persyaratan;
 use Illuminate\Http\Request;
-use App\Http\Requests\PersyaratanRequest;
 
 class PersyaratanController extends Controller
 {
@@ -16,10 +16,11 @@ class PersyaratanController extends Controller
         $query = Persyaratan::query();
 
         if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%' . $request->q . '%');
+            $query->where('name', 'like', '%'.$request->q.'%');
         }
 
         $persyaratans = $query->latest()->paginate(10);
+
         return inertia('Persyaratan/Index', compact('persyaratans'));
     }
 
@@ -37,6 +38,7 @@ class PersyaratanController extends Controller
     public function store(PersyaratanRequest $request)
     {
         Persyaratan::create($request->validated());
+
         return redirect()->route('persyaratan.index')->with('success', 'Persyaratan berhasil dibuat.');
     }
 
@@ -62,6 +64,7 @@ class PersyaratanController extends Controller
     public function update(PersyaratanRequest $request, Persyaratan $persyaratan)
     {
         $persyaratan->update($request->validated());
+
         return redirect()->route('persyaratan.index')->with('success', 'Persyaratan berhasil diperbarui.');
     }
 
@@ -71,6 +74,7 @@ class PersyaratanController extends Controller
     public function destroy(Persyaratan $persyaratan)
     {
         $persyaratan->delete();
+
         return redirect()->route('persyaratan.index')->with('success', 'Persyaratan berhasil dihapus.');
     }
 }
