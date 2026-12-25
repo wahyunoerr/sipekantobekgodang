@@ -83,24 +83,24 @@ class PengajuanSuratRequest extends FormRequest
                     return;
                 }
 
-                $jenisSuratId = $this->input('jenis_surat_id')
+                $letterTypeId = $this->input('jenis_surat_id')
                     ?? $this->route('pengajuan')?->jenis_surat_id;
 
-                if (! is_numeric($jenisSuratId) || $validator->errors()->has('jenis_surat_id')) {
+                if (! is_numeric($letterTypeId) || $validator->errors()->has('jenis_surat_id')) {
                     return;
                 }
 
                 $allowedIds = JenisSurat::query()
-                    ->find((int) $jenisSuratId)
+                    ->find((int) $letterTypeId)
                     ?->persyaratans()
                     ->pluck('persyaratans.id')
                     ->map(fn ($id): string => (string) $id)
                     ->all() ?? [];
 
-                foreach (array_keys($this->file('berkas', [])) as $persyaratanId) {
-                    if (! in_array((string) $persyaratanId, $allowedIds, true)) {
+                foreach (array_keys($this->file('berkas', [])) as $requirementId) {
+                    if (! in_array((string) $requirementId, $allowedIds, true)) {
                         $validator->errors()->add(
-                            "berkas.{$persyaratanId}",
+                            "berkas.{$requirementId}",
                             'Persyaratan berkas tidak sesuai dengan jenis surat yang dipilih.',
                         );
                     }
@@ -111,30 +111,30 @@ class PengajuanSuratRequest extends FormRequest
                     return;
                 }
 
-                $pengajuan = $this->route('pengajuan');
+                $application = $this->route('pengajuan');
 
-                if (! $pengajuan) {
+                if (! $application) {
                     return;
                 }
 
                 // Eager load required relationships for validation
-                $pengajuan->loadMissing('jenisSurat.persyaratans', 'berkas');
+                $application->loadMissing('jenisSurat.persyaratans', 'berkas');
 
-                if (! $pengajuan->jenisSurat) {
+                if (! $application->jenisSurat) {
                     return;
                 }
 
-                $requiredPersyaratans = $pengajuan->jenisSurat->persyaratans;
-                $uploadedPersyaratanIds = $pengajuan->berkas()->pluck('persyaratan_id');
+                $requiredRequirements = $application->jenisSurat->persyaratans;
+                $uploadedRequirementIds = $application->berkas()->pluck('persyaratan_id');
 
-                $missingPersyaratans = $requiredPersyaratans
-                    ->whereNotIn('id', $uploadedPersyaratanIds)
+                $missingRequirements = $requiredRequirements
+                    ->whereNotIn('id', $uploadedRequirementIds)
                     ->pluck('name')
                     ->values()
                     ->all();
 
-                if (! empty($missingPersyaratans)) {
-                    $missingNames = implode(', ', $missingPersyaratans);
+                if (! empty($missingRequirements)) {
+                    $missingNames = implode(', ', $missingRequirements);
                     $validator->errors()->add(
                         'berkas',
                         "Persyaratan wajib berikut belum dilengkapi: {$missingNames}",
@@ -144,6 +144,11 @@ class PengajuanSuratRequest extends FormRequest
         ];
     }
 
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -155,8 +160,19 @@ class PengajuanSuratRequest extends FormRequest
             'data_pemohon.nik.digits' => 'NIK harus terdiri dari 16 angka.',
             'data_pemohon.nokk.required' => 'Nomor KK wajib diisi sebelum pengajuan dikirim.',
             'data_pemohon.nokk.digits' => 'Nomor KK harus terdiri dari 16 angka.',
+            'data_pemohon.alamat.required' => 'Alamat wajib diisi sebelum pengajuan dikirim.',
+            'data_pemohon.alamat.max' => 'Alamat tidak boleh lebih dari 2000 karakter.',
             'data_pemohon.jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'data_pemohon.jenis_kelamin.in' => 'Jenis kelamin harus L atau P.',
+            'data_pemohon.tempat_lahir.required' => 'Tempat lahir wajib diisi sebelum pengajuan dikirim.',
+            'data_pemohon.tempat_lahir.max' => 'Tempat lahir tidak boleh lebih dari 255 karakter.',
+            'data_pemohon.tanggal_lahir.required' => 'Tanggal lahir wajib diisi sebelum pengajuan dikirim.',
             'data_pemohon.tanggal_lahir.date_format' => 'Tanggal lahir harus menggunakan format tahun-bulan-tanggal.',
+            'data_pemohon.tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
+            'data_pemohon.agama.required' => 'Agama wajib diisi sebelum pengajuan dikirim.',
+            'data_pemohon.agama.max' => 'Agama tidak boleh lebih dari 100 karakter.',
+            'data_pemohon.pekerjaan.required' => 'Pekerjaan wajib diisi sebelum pengajuan dikirim.',
+            'data_pemohon.pekerjaan.max' => 'Pekerjaan tidak boleh lebih dari 255 karakter.',
             'data_pemohon.tujuan_surat.required' => 'Tujuan surat wajib diisi.',
             'berkas.*.mimes' => 'Berkas harus berupa PDF, JPG, atau PNG.',
             'berkas.*.max' => 'Ukuran setiap berkas maksimal 5 MB.',

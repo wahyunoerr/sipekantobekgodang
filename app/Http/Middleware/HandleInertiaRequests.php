@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -16,10 +17,8 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * Determine the current asset version.
-     *
-     * @return string|null
      */
-    public function version(Request $request)
+    public function version(Request $request): ?string
     {
         return parent::version($request);
     }
@@ -27,34 +26,63 @@ class HandleInertiaRequests extends Middleware
     /**
      * Define the props that are shared by default.
      *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function share(Request $request)
+    public function share(Request $request): array
+    {
+        return [
+            ...parent::share($request),
+            'auth' => fn (): array => [
+                'user' => $this->resolveSharedUser($request),
+            ],
+            'flash' => fn (): array => [
+                'success' => $request->session()->get('success'),
+                'info' => $request->session()->get('info'),
+                'error' => $request->session()->get('error'),
+            ],
+            'ziggy' => fn (): array => [
+                ...(new Ziggy)->toArray(),
+                'location' => $request->url(),
+            ],
+        ];
+    }
+
+    /**
+     * Build the minimal authenticated user payload shared with Inertia pages.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function resolveSharedUser(Request $request): ?array
     {
         $user = $request->user();
 
-        $sharedAuth = $user
-            ? array_merge(
-                $user->only(['id', 'uuid', 'name', 'email']),
-                [
-                    'roles' => $user->getRoleNames()->all(),
-                    'unread_notifications_count' => $user->unread_notifications_count,
-                    'notifications' => $user->notifications()->limit(10)->get()->toArray(),
-                ],
-            )
-            : null;
+        if ($user === null) {
+            return null;
+        }
 
-        return array_merge(parent::share($request), [
-            'auth' => [
-                'user' => $sharedAuth,
-            ],
-            'flash' => function () use ($request) {
-                return [
-                    'success' => $request->session()->get('success'),
-                    'info' => $request->session()->get('info'),
-                ];
-            },
-            'showingMobileMenu' => false,
-        ]);
+        return [
+            ...$user->only(['id', 'uuid', 'name', 'email', 'email_verified_at']),
+            'roles' => $user->getRoleNames()->all(),
+            'unread_notifications_count' => $user->unread_notifications_count,
+            'notifications' => $user->notifications()
+                ->select(['id', 'type', 'title', 'message', 'data', 'read_at', 'created_at'])
+                ->limit(10)
+                ->get()
+                ->map(fn ($notification): array => [
+                    'id' => $notification->id,
+                    'type' => $notification->type,
+                    'title' => $notification->title,
+                    'message' => $notification->message,
+                    'read_at' => $notification->read_at,
+                    'created_at' => $notification->created_at,
+                    'data' => [
+                        'pengajuan_id' => $notification->data['pengajuan_id'] ?? null,
+                        'jenis_surat' => $notification->data['jenis_surat'] ?? null,
+                        'old_status' => $notification->data['old_status'] ?? null,
+                        'new_status' => $notification->data['new_status'] ?? null,
+                    ],
+                ])
+                ->all(),
+        ];
     }
 }

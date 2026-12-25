@@ -1,22 +1,18 @@
-<script setup lang="ts">
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import DeleteUserForm from './Partials/DeleteUserForm.vue';
-import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
-import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
-import { Head } from '@inertiajs/vue3';
-defineProps({
-    mustVerifyEmail: Boolean,
-    status: String,
-});
-</script>
-
 <template>
-    <Head title="Profile" />
+    <div>
+        <Head title="Profil Saya" />
 
-    <AuthenticatedLayout>
-        <div class="py-12">
-						<div class="overflow-hidden shadow-sm sm:rounded-lg space-y-6">
-                <div class="p-6 sm:p-8 bg-white shadow sm:rounded-lg">
+        <AuthenticatedLayout>
+            <template #header>
+                <h1 class="section-title">Profil Saya</h1>
+            </template>
+
+            <template #description>
+                <p class="section-subtitle">Kelola informasi profil, kata sandi, dan keamanan akun Anda.</p>
+            </template>
+
+            <div class="space-y-6">
+                <div class="card-base p-6 sm:p-8">
                     <UpdateProfileInformationForm
                         :must-verify-email="mustVerifyEmail"
                         :status="status"
@@ -24,14 +20,27 @@ defineProps({
                     />
                 </div>
 
-                <div class="p-6 sm:p-8 bg-white shadow sm:rounded-lg">
+                <div class="card-base p-6 sm:p-8">
                     <UpdatePasswordForm class="max-w-xl" />
                 </div>
 
-                <div class="p-6 sm:p-8 bg-white shadow sm:rounded-lg">
+                <div class="card-base p-6 sm:p-8">
                     <DeleteUserForm class="max-w-xl" />
                 </div>
             </div>
-        </div>
-    </AuthenticatedLayout>
+        </AuthenticatedLayout>
+    </div>
 </template>
+
+<script setup lang="ts">
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head } from '@inertiajs/vue3';
+import DeleteUserForm from './Partials/DeleteUserForm.vue';
+import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
+import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
+
+defineProps<{
+    mustVerifyEmail?: boolean;
+    status?: string;
+}>();
+</script>

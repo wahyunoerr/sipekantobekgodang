@@ -1,14 +1,17 @@
 <template>
-    <div :class="['card-base', additionalClass]">
+    <div :class="['card-base', { 'p-6': padding }, additionalClass]">
         <slot />
     </div>
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{
-    additionalClass?: string;
-    padding?: boolean;
-}>();
+withDefaults(
+    defineProps<{
+        additionalClass?: string;
+        padding?: boolean;
+    }>(),
+    {
+        padding: false,
+    },
+);
 </script>
-
-<style scoped></style>

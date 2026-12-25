@@ -16,6 +16,10 @@ class Handler extends ExceptionHandler
         'current_password',
         'password',
         'password_confirmation',
+        'nik',
+        'nokk',
+        'data_pemohon.nik',
+        'data_pemohon.nokk',
     ];
 
     /**

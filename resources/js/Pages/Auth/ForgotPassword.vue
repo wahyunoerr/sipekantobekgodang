@@ -1,48 +1,69 @@
 <template>
-    <Head title="Forgot Password" />
+    <div>
+        <Head title="Lupa Kata Sandi" />
 
-    <GuestLayout>
-        <Link href="/" class="flex justify-center items-center mb-4">
-            <ApplicationLogo class="w-20 h-20 text-neutral-500 fill-current" />
-        </Link>
+        <GuestLayout>
+            <div>
+                <div class="mb-7">
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Pemulihan Akun</p>
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">Lupa kata sandi?</h1>
+                    <p class="mt-2 text-sm leading-6 text-neutral-600">
+                        Masukkan alamat email akun Anda, dan kami akan mengirimkan tautan untuk mengatur ulang kata sandi.
+                    </p>
+                </div>
 
-        <div class="mb-4 text-sm text-neutral-600">
-            Forgot your password? No problem. Just let us know your email address and we will email you a password reset
-            link that will allow you to choose a new one.
-        </div>
+                <div
+                    v-if="status"
+                    role="status"
+                    class="mb-4 rounded-lg border border-accent-200 bg-accent-50 p-3 text-sm font-medium text-accent-700"
+                >
+                    {{ status }}
+                </div>
 
-        <div v-if="status" class="mb-4 text-sm font-medium text-emerald-600">
-            {{ status }}
-        </div>
+                <form @submit.prevent="submit" :aria-busy="form.processing" class="space-y-4">
+                    <BaseInput
+                        id="email"
+                        name="email"
+                        type="email"
+                        v-model="form.email"
+                        label="Alamat Email"
+                        placeholder="nama@email.com"
+                        required
+                        autofocus
+                        autocomplete="username"
+                        :has-error="Boolean(form.errors.email)"
+                        :error-message="form.errors.email"
+                    />
 
-        <form @submit.prevent="submit">
-            <BaseInput
-                id="email"
-                name="email"
-                type="email"
-                v-model="form.email"
-                label="Email"
-                required
-                autofocus
-                autocomplete="username"
-                :error-message="form.errors.email"
-            />
+                    <BaseButton
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        class="w-full"
+                        :is-loading="form.processing"
+                        :disabled="form.processing"
+                    >
+                        {{ form.processing ? 'Mengirim...' : 'Kirim Tautan Atur Ulang' }}
+                    </BaseButton>
 
-            <div class="mt-4">
-                <BaseButton variant="primary" class="w-full" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Email Password Reset Link
-                </BaseButton>
+                    <div class="border-t border-neutral-100 pt-6 text-center text-sm leading-6 text-neutral-600">
+                        Sudah ingat kata sandi?
+                        <Link :href="route('login')" class="font-semibold text-primary-600 hover:text-primary-700 transition-colors">
+                            Kembali ke halaman masuk
+                        </Link>
+                    </div>
+                </form>
             </div>
-        </form>
-    </GuestLayout>
+        </GuestLayout>
+    </div>
 </template>
 
 <script setup lang="ts">
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import BaseButton from '@/Components/ui/BaseButton.vue';
 import BaseInput from '@/Components/ui/BaseInput.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { nextTick } from 'vue';
 
 interface ForgotPasswordProps {
     status?: string;
@@ -55,6 +76,15 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.post(route('password.email'));
+    if (form.processing) return;
+
+    form.post(route('password.email'), {
+        onError: () => nextTick(() => {
+            const firstErrorField = Object.keys(form.errors)[0];
+            if (firstErrorField) {
+                document.getElementById(firstErrorField)?.focus();
+            }
+        }),
+    });
 };
 </script>

@@ -8,29 +8,39 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', User::class);
 
-        $query = User::query();
+        $search = $request->string('q')->trim()->value();
+        $query = User::query()->with('roles');
 
-        if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%'.$request->q.'%');
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search): void {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('nik', 'like', "%{$search}%");
+            });
         }
-        $users = $query->with('roles')->latest()->paginate(10);
+
+        $users = $query->latest()->paginate(10)->withQueryString();
 
         return Inertia::render('Users/Index', [
             'users' => $users,
+            'filters' => [
+                'q' => $search,
+            ],
         ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         $this->authorize('create', User::class);
 
@@ -41,21 +51,28 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(UserRequest $request)
+    public function store(UserRequest $request): RedirectResponse
     {
         $this->authorize('create', User::class);
 
-        $data = $request->validated();
-        $data['password'] = Hash::make($data['password']);
-        $user = User::create($data);
-        $user->assignRole($request->role);
+        $validated = $request->validated();
+        $roleName = $validated['role'];
+        unset($validated['role']);
+        $validated['password'] = Hash::make($validated['password']);
 
-        return redirect()->route('users.index');
+        DB::transaction(function () use ($validated, $roleName): void {
+            $user = User::create($validated);
+            $user->assignRole($roleName);
+        });
+
+        return redirect()->route('users.index')->with('success', 'Pengguna berhasil ditambahkan.');
     }
 
     public function edit(string $uuid): Response
     {
-        $user = User::where('uuid', $uuid)->firstOrFail();
+        $user = User::query()->with('roles')->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $user);
+
         $roles = Role::all();
 
         return Inertia::render('Users/Edit', [
@@ -68,16 +85,43 @@ class UserController extends Controller
     {
         $this->authorize('update', $user);
 
-        $data = $request->validated();
-        if (! empty($data['password'])) {
-            $data['password'] = Hash::make($data['password']);
-        } else {
-            unset($data['password']);
-        }
-        $user->update($data);
-        $user->syncRoles($request->role);
+        $validated = $request->validated();
+        $roleName = $validated['role'];
+        unset($validated['role']);
 
-        return redirect()->route('users.index');
+        if (! empty($validated['password'])) {
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
+        }
+
+        DB::transaction(function () use ($request, $user, $validated, $roleName): void {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
+
+            if ($lockedUser->hasRole('admin') && $roleName !== 'admin') {
+                if ($lockedUser->id === $request->user()->id) {
+                    throw ValidationException::withMessages([
+                        'role' => 'Anda tidak dapat mencabut peran admin dari akun Anda sendiri.',
+                    ]);
+                }
+
+                $adminCount = User::query()
+                    ->whereHas('roles', fn ($query) => $query->where('name', 'admin')->where('guard_name', 'web'))
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($adminCount <= 1) {
+                    throw ValidationException::withMessages([
+                        'role' => 'Tidak dapat mencabut peran dari admin terakhir yang tersisa.',
+                    ]);
+                }
+            }
+
+            $lockedUser->update($validated);
+            $lockedUser->syncRoles([$roleName]);
+        });
+
+        return redirect()->route('users.index')->with('success', 'Pengguna berhasil diperbarui.');
     }
 
     public function destroy(User $user): RedirectResponse
@@ -104,31 +148,26 @@ class UserController extends Controller
             ]);
         }
 
-        return redirect()->route('users.index');
-    }
-
-    public function editByUuid($uuid)
-    {
-        return $this->edit($uuid);
+        return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
     }
 
     public function updateByUuid(UserRequest $request, string $uuid): RedirectResponse
     {
-        $user = User::where('uuid', $uuid)->firstOrFail();
+        $user = User::query()->where('uuid', $uuid)->firstOrFail();
 
         return $this->update($request, $user);
     }
 
     public function destroyByUuid(string $uuid): RedirectResponse
     {
-        $user = User::where('uuid', $uuid)->firstOrFail();
+        $user = User::query()->where('uuid', $uuid)->firstOrFail();
 
         return $this->destroy($user);
     }
 
     public function show(string $uuid): Response
     {
-        $user = User::where('uuid', $uuid)->with('roles')->firstOrFail();
+        $user = User::query()->where('uuid', $uuid)->with('roles')->firstOrFail();
         $this->authorize('view', $user);
 
         return Inertia::render('Users/Show', [

@@ -22,17 +22,24 @@ class UpdateStatusRequest extends FormRequest
         ];
     }
 
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
             'status.required' => 'Status wajib diisi.',
+            'status.string' => 'Status harus berupa teks.',
             'status.in' => 'Status tidak valid.',
             'catatan_admin.required_if' => 'Alasan penolakan wajib diisi saat status ditolak.',
+            'catatan_admin.max' => 'Catatan admin tidak boleh lebih dari 2000 karakter.',
         ];
     }
 
     /**
-     * Add validation that depends on the target status and current pengajuan state.
+     * Add validation that depends on the target status and current application state.
      *
      * @return array<int, \Closure>
      */
@@ -40,12 +47,12 @@ class UpdateStatusRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                $pengajuan = $this->route('pengajuan');
-                if (! $pengajuan instanceof PengajuanSurat || $validator->errors()->has('status')) {
+                $application = $this->route('pengajuan');
+                if (! $application instanceof PengajuanSurat || $validator->errors()->has('status')) {
                     return;
                 }
 
-                foreach ($this->stateValidationErrors($pengajuan, (string) $this->input('status')) as $field => $message) {
+                foreach ($this->stateValidationErrors($application, (string) $this->input('status')) as $field => $message) {
                     $validator->errors()->add($field, $message);
                 }
             },
@@ -57,14 +64,14 @@ class UpdateStatusRequest extends FormRequest
      *
      * @return array<string, string>
      */
-    public function stateValidationErrors(PengajuanSurat $pengajuan, string $newStatus): array
+    public function stateValidationErrors(PengajuanSurat $application, string $newStatus): array
     {
         $errors = [];
         $allowedTransitions = [
             'submitted' => ['processing'],
             'processing' => ['approved', 'rejected'],
         ];
-        $currentStatus = $pengajuan->status;
+        $currentStatus = $application->status;
 
         if (! in_array($newStatus, $allowedTransitions[$currentStatus] ?? [], true)) {
             $errors['status'] = "Tidak dapat mengubah status dari {$currentStatus} ke {$newStatus}.";
@@ -74,8 +81,8 @@ class UpdateStatusRequest extends FormRequest
             return $errors;
         }
 
-        $dataPemohon = $pengajuan->data_pemohon ?? [];
-        if (! is_array($dataPemohon)) {
+        $applicantData = $application->data_pemohon ?? [];
+        if (! is_array($applicantData)) {
             $errors['data_pemohon'] = 'Data pemohon belum lengkap atau tidak valid.';
 
             return $errors;
@@ -95,7 +102,7 @@ class UpdateStatusRequest extends FormRequest
         ];
 
         $dataValidator = ValidatorFacade::make(
-            ['data_pemohon' => $dataPemohon],
+            ['data_pemohon' => $applicantData],
             collect($requiredFields)
                 ->mapWithKeys(fn (array $rules, string $field): array => ["data_pemohon.{$field}" => $rules])
                 ->all(),

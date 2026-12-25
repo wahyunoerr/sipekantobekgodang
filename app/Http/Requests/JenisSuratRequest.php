@@ -12,7 +12,7 @@ class JenisSuratRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasRole('admin') ?? false;
     }
 
     /**
@@ -23,13 +23,17 @@ class JenisSuratRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:255',
-            'form_id' => 'required|exists:jenis_forms,id',
+            'name' => ['required', 'string', 'max:255'],
+            'form_id' => ['required', 'integer', 'exists:jenis_forms,id'],
+            'persyaratan_ids' => ['nullable', 'array'],
+            'persyaratan_ids.*' => ['integer', 'exists:persyaratans,id'],
         ];
     }
 
     /**
      * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
      */
     public function messages(): array
     {
@@ -38,7 +42,10 @@ class JenisSuratRequest extends FormRequest
             'name.string' => 'Nama jenis surat harus berupa teks.',
             'name.max' => 'Nama jenis surat maksimal 255 karakter.',
             'form_id.required' => 'Form wajib diisi.',
-            'form_id.exists' => 'Formtidak valid.',
+            'form_id.exists' => 'Form tidak valid.',
+            'persyaratan_ids.array' => 'Daftar persyaratan tidak sesuai format.',
+            'persyaratan_ids.*.integer' => 'Persyaratan tidak valid.',
+            'persyaratan_ids.*.exists' => 'Persyaratan yang dipilih tidak tersedia.',
         ];
     }
 }

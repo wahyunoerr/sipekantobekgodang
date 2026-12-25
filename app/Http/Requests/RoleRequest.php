@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Spatie\Permission\Models\Role;
 
 class RoleRequest extends FormRequest
 {
@@ -12,7 +14,7 @@ class RoleRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasRole('admin') ?? false;
     }
 
     /**
@@ -22,8 +24,11 @@ class RoleRequest extends FormRequest
      */
     public function rules(): array
     {
+        $role = $this->route('role');
+        $roleId = $role instanceof Role ? $role->id : $role;
+
         return [
-            'name' => ['required', 'min:1'],
+            'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('roles', 'name')->ignore($roleId)],
         ];
     }
 
@@ -35,8 +40,11 @@ class RoleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Nama tidak boleh kosong',
-            'name.min' => 'Nama minimal 1 karakter',
+            'name.required' => 'Nama peran wajib diisi.',
+            'name.string' => 'Nama peran harus berupa teks.',
+            'name.min' => 'Nama peran minimal 2 karakter.',
+            'name.max' => 'Nama peran tidak boleh lebih dari 100 karakter.',
+            'name.unique' => 'Nama peran sudah terdaftar.',
         ];
     }
 }

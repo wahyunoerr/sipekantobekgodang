@@ -19,12 +19,16 @@ class SendStatusNotification implements ShouldQueue
 
     public function handle(PengajuanStatusChanged $event): void
     {
-        $pengajuan = $event->pengajuan;
+        $application = $event->application;
 
-        // Eager-load relasi yang diperlukan untuk mencegah N+1 query saat diantrekan
-        $pengajuan->loadMissing(['user', 'jenisSurat']);
+        // Eager-load required relations to prevent N+1 queries when queued
+        $application->loadMissing(['user', 'jenisSurat']);
 
-        $user = $pengajuan->user;
+        $user = $application->user;
+
+        if (! $user) {
+            return;
+        }
 
         $statusLabels = [
             'draft' => 'Draf',
@@ -34,7 +38,7 @@ class SendStatusNotification implements ShouldQueue
             'rejected' => 'Ditolak',
         ];
 
-        $nomorSurat = $pengajuan->nomor_surat ?? $pengajuan->uuid;
+        $letterNumber = $application->nomor_surat ?? $application->uuid;
         $oldStatusLabel = $statusLabels[$event->oldStatus] ?? $event->oldStatus;
         $newStatusLabel = $statusLabels[$event->newStatus] ?? $event->newStatus;
 
@@ -42,20 +46,22 @@ class SendStatusNotification implements ShouldQueue
             'user_id' => $user->id,
             'type' => 'pengajuan_status_changed',
             'title' => 'Status Pengajuan Berubah',
-            'message' => "Status pengajuan {$nomorSurat} berubah dari {$oldStatusLabel} menjadi {$newStatusLabel}.",
-            'notifiable_type' => get_class($pengajuan),
-            'notifiable_id' => $pengajuan->id,
+            'message' => "Status pengajuan {$letterNumber} berubah dari {$oldStatusLabel} menjadi {$newStatusLabel}.",
+            'notifiable_type' => $application->getMorphClass(),
+            'notifiable_id' => $application->id,
             'data' => [
-                'pengajuan_id' => $pengajuan->id,
-                'pengajuan_uuid' => $pengajuan->uuid,
-                'nomor_surat' => $pengajuan->nomor_surat,
-                'jenis_surat' => $pengajuan->jenisSurat?->name,
+                'pengajuan_id' => $application->id,
+                'pengajuan_uuid' => $application->uuid,
+                'nomor_surat' => $application->nomor_surat,
+                'jenis_surat' => $application->jenisSurat?->name,
                 'old_status' => $event->oldStatus,
                 'new_status' => $event->newStatus,
-                'catatan_admin' => $pengajuan->catatan_admin,
+                'catatan_admin' => $application->catatan_admin,
             ],
         ]);
 
-        Mail::to($user->email)->queue(new PengajuanStatusMail($notification, $pengajuan));
+        if (! empty($user->email)) {
+            Mail::to($user->email)->queue(new PengajuanStatusMail($notification, $application, $event->newStatus));
+        }
     }
 }

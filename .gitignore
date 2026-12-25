@@ -8,7 +8,9 @@
 /bootstrap/cache/*.php
 .env
 .env.backup
+.env.docker
 .env.production
+config/services/bootstrap_accounts.php
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml

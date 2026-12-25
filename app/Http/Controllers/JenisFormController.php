@@ -4,56 +4,86 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\JenisFormRequest;
 use App\Models\JenisForm;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class JenisFormController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $query = JenisForm::query();
+        $search = $request->string('q')->trim()->value();
+        $query = JenisForm::query()->withCount('jenisSurats');
 
-        if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%'.$request->q.'%');
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
         }
-        $jenisForms = $query->latest()->paginate(10);
 
-        return Inertia::render('JenisForms/Index', ['jenisForms' => $jenisForms]);
+        $formTypes = $query->latest()->paginate(10)->withQueryString();
+
+        return Inertia::render('JenisForms/Index', [
+            'jenisForms' => $formTypes,
+            'filters' => [
+                'q' => $search,
+            ],
+        ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         return Inertia::render('JenisForms/Create');
     }
 
-    public function store(JenisFormRequest $request)
+    public function store(JenisFormRequest $request): RedirectResponse
     {
         JenisForm::create($request->validated());
 
-        return redirect()->route('jenis-forms.index');
+        return redirect()->route('jenis-forms.index')->with('success', 'Jenis form berhasil ditambahkan.');
     }
 
-    public function show(JenisForm $jenisForm)
+    public function show(JenisForm $formType): Response
     {
-        return Inertia::render('JenisForms/Show', ['jenisForm' => $jenisForm]);
+        return Inertia::render('JenisForms/Show', [
+            'jenisForm' => $formType,
+        ]);
     }
 
-    public function edit(JenisForm $jenisForm)
+    public function edit(JenisForm $formType): Response
     {
-        return Inertia::render('JenisForms/Edit', ['jenisForm' => $jenisForm]);
+        return Inertia::render('JenisForms/Edit', [
+            'jenisForm' => $formType,
+        ]);
     }
 
-    public function update(JenisFormRequest $request, JenisForm $jenisForm)
+    public function update(JenisFormRequest $request, JenisForm $formType): RedirectResponse
     {
-        $jenisForm->update($request->validated());
+        $formType->update($request->validated());
 
-        return redirect()->route('jenis-forms.index');
+        return redirect()->route('jenis-forms.index')->with('success', 'Jenis form berhasil diperbarui.');
     }
 
-    public function destroy(JenisForm $jenisForm)
+    public function destroy(JenisForm $formType): RedirectResponse
     {
-        $jenisForm->delete();
+        $deleted = DB::transaction(function () use ($formType): bool {
+            $lockedFormType = JenisForm::query()->lockForUpdate()->findOrFail($formType->getKey());
 
-        return redirect()->route('jenis-forms.index');
+            if ($lockedFormType->jenisSurats()->exists()) {
+                return false;
+            }
+
+            $lockedFormType->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return back()->withErrors([
+                'jenis_form' => 'Jenis form tidak dapat dihapus karena masih digunakan oleh jenis surat.',
+            ]);
+        }
+
+        return redirect()->route('jenis-forms.index')->with('success', 'Jenis form berhasil dihapus.');
     }
 }

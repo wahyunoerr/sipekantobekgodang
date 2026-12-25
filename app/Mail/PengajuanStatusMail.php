@@ -13,16 +13,16 @@ class PengajuanStatusMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public string $connection = 'database';
-
-    public string $queue = 'notifications';
-
     public function __construct(
         public readonly Notification $notification,
-        public readonly PengajuanSurat $pengajuan,
+        public readonly PengajuanSurat $application,
+        public readonly ?string $newStatus = null,
     ) {
-        // Eager-load relasi untuk mencegah N+1 query saat email dikirim dari antrian
-        $this->pengajuan->loadMissing(['jenisSurat']);
+        $this->onConnection('database');
+        $this->onQueue('notifications');
+
+        // Eager-load relations to prevent N+1 queries when sending queued email
+        $this->application->loadMissing(['user', 'jenisSurat']);
     }
 
     public function build(): static
@@ -33,13 +33,13 @@ class PengajuanStatusMail extends Mailable implements ShouldQueue
             'rejected' => 'Ditolak',
         ];
 
-        $status = $this->pengajuan->status;
+        $status = $this->newStatus ?? $this->application->status;
         $label = $statusLabels[$status] ?? $status;
 
-        return $this->subject("Pengajuan Surat {$label}: {$this->pengajuan->jenisSurat?->name}")
+        return $this->subject("Pengajuan Surat {$label}: {$this->application->jenisSurat?->name}")
             ->markdown('emails.pengajuan-status', [
                 'notification' => $this->notification,
-                'pengajuan' => $this->pengajuan,
+                'pengajuan' => $this->application,
                 'statusLabel' => $label,
             ]);
     }

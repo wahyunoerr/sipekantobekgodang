@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\JenisForm;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class JenisFormRequest extends FormRequest
 {
@@ -12,7 +14,7 @@ class JenisFormRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasRole('admin') ?? false;
     }
 
     /**
@@ -22,8 +24,11 @@ class JenisFormRequest extends FormRequest
      */
     public function rules(): array
     {
+        $formType = $this->route('formType');
+        $formTypeId = $formType instanceof JenisForm ? $formType->id : $formType;
+
         return [
-            'name' => 'required|string|max:100',
+            'name' => ['required', 'string', 'max:100', Rule::unique('jenis_forms', 'name')->ignore($formTypeId)],
         ];
     }
 
@@ -38,6 +43,7 @@ class JenisFormRequest extends FormRequest
             'name.required' => 'Nama wajib diisi.',
             'name.string' => 'Nama harus berupa teks.',
             'name.max' => 'Nama tidak boleh lebih dari 100 karakter.',
+            'name.unique' => 'Nama jenis form sudah terdaftar.',
         ];
     }
 }

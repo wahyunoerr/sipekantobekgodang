@@ -1,14 +1,19 @@
 @component('mail::message')
 # Perubahan Status Pengajuan Surat
 
-Halo **{{ $pengajuan->user->name }}**,
+Halo **{{ $pengajuan->user?->name ?? 'Pemohon' }}**,
 
 Status pengajuan surat Anda telah berubah.
 
 **Detail Pengajuan:**
-- **Jenis Surat:** {{ $pengajuan->jenisSurat?->nama ?? '-' }}
+@if (! empty($pengajuan->nomor_surat))
+- **Nomor Surat:** {{ $pengajuan->nomor_surat }}
+@endif
+- **Jenis Surat:** {{ $pengajuan->jenisSurat?->name ?? '-' }}
 - **Status Baru:** **{{ $statusLabel }}**
-{{ $pengajuan->catatan_admin ? "- **Catatan Admin:** {$pengajuan->catatan_admin}" : '' }}
+@if (! empty($pengajuan->catatan_admin))
+- **Catatan Admin:** {{ $pengajuan->catatan_admin }}
+@endif
 
 ---
 

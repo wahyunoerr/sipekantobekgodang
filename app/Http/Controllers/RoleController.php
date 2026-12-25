@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RoleRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
@@ -12,23 +15,29 @@ class RoleController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $query = Role::query();
+        $search = $request->string('q')->trim()->value();
+        $query = Role::query()->withCount('users');
 
-        if ($request->has('q') && $request->q !== null) {
-            $query->where('name', 'like', '%'.$request->q.'%');
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
         }
 
-        $roles = $query->latest()->paginate(10);
+        $roles = $query->latest()->paginate(10)->withQueryString();
 
-        return Inertia::render('Roles/Index', compact('roles'));
+        return Inertia::render('Roles/Index', [
+            'roles' => $roles,
+            'filters' => [
+                'q' => $search,
+            ],
+        ]);
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(): Response
     {
         return Inertia::render('Roles/Create');
     }
@@ -36,51 +45,84 @@ class RoleController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(RoleRequest $request)
+    public function store(RoleRequest $request): RedirectResponse
     {
+        Role::create($request->safe()->only(['name']));
 
-        Role::create($request->only('name'));
-
-        return redirect()->route('roles.index')->with('success', 'Role created successfully.');
+        return redirect()->route('roles.index')->with('success', 'Peran berhasil ditambahkan.');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Role $role)
+    public function show(Role $role): Response
     {
-        return Inertia::render('Roles/Show', compact('role'));
+        $role->loadCount('users');
+
+        return Inertia::render('Roles/Show', [
+            'role' => $role,
+        ]);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Role $role)
+    public function edit(Role $role): Response
     {
-        return Inertia::render('Roles/Edit', compact('role'));
+        return Inertia::render('Roles/Edit', [
+            'role' => $role,
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Role $role)
+    public function update(RoleRequest $request, Role $role): RedirectResponse
     {
-        $request->validate([
-            'name' => 'required|unique:roles,name,'.$role->id,
-        ]);
+        $updated = DB::transaction(function () use ($request, $role): bool {
+            $lockedRole = Role::query()->lockForUpdate()->findOrFail($role->getKey());
 
-        $role->update($request->only('name'));
+            if (in_array($lockedRole->name, ['admin', 'warga'], true)) {
+                return false;
+            }
 
-        return redirect()->route('roles.index')->with('success', 'Role updated successfully.');
+            $lockedRole->update($request->safe()->only(['name']));
+
+            return true;
+        });
+
+        if (! $updated) {
+            return back()->withErrors([
+                'name' => 'Peran inti sistem tidak dapat diubah namanya.',
+            ]);
+        }
+
+        return redirect()->route('roles.index')->with('success', 'Peran berhasil diperbarui.');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Role $role)
+    public function destroy(Role $role): RedirectResponse
     {
-        $role->delete();
+        $deleted = DB::transaction(function () use ($role): bool {
+            $lockedRole = Role::query()->lockForUpdate()->findOrFail($role->getKey());
 
-        return redirect()->route('roles.index')->with('success', 'Role deleted successfully.');
+            if (in_array($lockedRole->name, ['admin', 'warga'], true) || $lockedRole->users()->exists()) {
+                return false;
+            }
+
+            $lockedRole->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return back()->withErrors([
+                'role' => 'Peran inti atau peran yang masih digunakan oleh pengguna tidak dapat dihapus.',
+            ]);
+        }
+
+        return redirect()->route('roles.index')->with('success', 'Peran berhasil dihapus.');
     }
 }

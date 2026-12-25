@@ -1,242 +1,341 @@
 <template>
-    <div class="min-h-screen bg-neutral-50">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <!-- Header -->
-            <div class="mb-8">
-                <div class="flex items-center justify-between">
-                    <div>
+    <div>
+        <Head title="Notifikasi" />
+
+        <component :is="layoutComponent">
+            <template v-if="isAdmin" #header>
+                <h1 class="section-title">Notifikasi</h1>
+            </template>
+            <template v-if="isAdmin" #description>
+                <p class="section-subtitle">Kelola notifikasi pengajuan surat</p>
+            </template>
+
+            <div class="mx-auto max-w-4xl">
+                <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                    <div v-if="!isAdmin">
                         <h1 class="text-2xl font-bold text-neutral-900">Notifikasi</h1>
-                        <p class="text-neutral-500 mt-1">Kelola notifikasi pengajuan surat Anda</p>
+                        <p class="mt-1 text-sm text-neutral-500">Kelola notifikasi pengajuan surat Anda</p>
                     </div>
+                    <p v-else class="text-sm text-neutral-500">
+                        {{ unreadCount > 0 ? `${unreadCount} notifikasi belum dibaca` : "Semua notifikasi telah dibaca" }}
+                    </p>
                     <button
                         v-if="unreadCount > 0"
+                        type="button"
+                        class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                         @click="markAllAsRead"
-                        class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                     >
                         Tandai semua dibaca
                     </button>
                 </div>
-            </div>
 
-            <!-- Notifications List -->
-            <div class="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
-                <div v-if="notifications.data.length === 0" class="px-6 py-12 text-center">
-                    <svg class="mx-auto h-12 w-12 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
-                    <h3 class="mt-2 text-lg font-medium text-neutral-900">Tidak ada notifikasi</h3>
-                    <p class="mt-1 text-neutral-500">Anda belum memiliki notifikasi apapun.</p>
-                </div>
+                <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+                    <div v-if="notifications.data.length === 0" class="px-6 py-12 text-center">
+                        <svg class="mx-auto h-12 w-12 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                        </svg>
+                        <h2 class="mt-2 text-lg font-medium text-neutral-900">Tidak ada notifikasi</h2>
+                        <p class="mt-1 text-sm text-neutral-500">Anda belum memiliki notifikasi saat ini.</p>
+                    </div>
 
-                <div v-else class="divide-y divide-neutral-100">
-                    <div
-                        v-for="notification in notifications.data"
-                        :key="notification.id"
-                        :class="['px-6 py-4 hover:bg-neutral-50 transition-colors', { 'bg-primary-50/50': !notification.read_at }]"
-                    >
-                        <div class="flex items-start gap-4">
-                            <div :class="['w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0', getNotificationIconClass(notification.type)]">
-                                <component :is="getNotificationIcon(notification.type)" class="w-5 h-5" />
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-start justify-between gap-4">
-                                    <div>
-                                        <p class="text-sm font-medium text-neutral-900" :class="{ 'font-semibold': !notification.read_at }">
-                                            {{ getNotificationTitle(notification) }}
-                                        </p>
-                                        <p class="text-sm text-neutral-600 mt-1">
-                                            {{ getNotificationMessage(notification) }}
-                                        </p>
-                                        <p class="text-xs text-neutral-400 mt-2">
-                                            {{ formatDate(notification.created_at) }}
-                                        </p>
-                                    </div>
-                                    <div class="flex items-center gap-2 flex-shrink-0">
-                                        <Link
-                                            v-if="getNotificationUrl(notification) !== '#'"
-                                            :href="getNotificationUrl(notification)"
-                                            class="text-sm text-primary-600 hover:text-primary-700 font-medium"
-                                        >
-                                            Lihat detail
-                                        </Link>
-                                        <button
-                                            v-if="!notification.read_at"
-                                            @click="markAsRead(notification)"
-                                            class="text-sm text-neutral-500 hover:text-neutral-700 font-medium"
-                                        >
-                                            Tandai dibaca
-                                        </button>
+                    <div v-else class="divide-y divide-neutral-100">
+                        <div
+                            v-for="notification in notifications.data"
+                            :key="notification.id"
+                            :class="['px-5 py-4 transition-colors hover:bg-neutral-50 sm:px-6', { 'bg-primary-50/40': !notification.read_at }]"
+                        >
+                            <div class="flex items-start gap-4">
+                                <div
+                                    :class="[
+                                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                                        getNotificationIconClass(notification.type),
+                                    ]"
+                                >
+                                    <svg
+                                        v-if="notification.type === 'pengajuan_status_changed'"
+                                        class="h-5 w-5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                    >
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <svg
+                                        v-else-if="notification.type === 'pengajuan_submitted'"
+                                        class="h-5 w-5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                    >
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                    </svg>
+                                    <svg
+                                        v-else
+                                        class="h-5 w-5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                    >
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                                        <div class="min-w-0">
+                                            <p
+                                                class="text-sm text-neutral-900"
+                                                :class="notification.read_at ? 'font-medium' : 'font-semibold'"
+                                            >
+                                                {{ getNotificationTitle(notification) }}
+                                            </p>
+                                            <p class="mt-1 text-sm text-neutral-600">
+                                                {{ getNotificationMessage(notification) }}
+                                            </p>
+                                            <p class="mt-2 text-xs text-neutral-400">
+                                                {{ formatRelativeDate(notification.created_at) }}
+                                            </p>
+                                        </div>
+                                        <div class="flex shrink-0 flex-wrap items-center gap-3">
+                                            <Link
+                                                v-if="getNotificationUrl(notification)"
+                                                :href="getNotificationUrl(notification)!"
+                                                class="text-sm font-medium text-primary-600 hover:text-primary-700"
+                                            >
+                                                Lihat detail
+                                            </Link>
+                                            <button
+                                                v-if="!notification.read_at"
+                                                type="button"
+                                                class="text-sm font-medium text-neutral-600 hover:text-neutral-900"
+                                                @click="markAsRead(notification)"
+                                            >
+                                                Tandai dibaca
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
+                                <div
+                                    v-if="!notification.read_at"
+                                    class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-primary-500"
+                                    aria-label="Belum dibaca"
+                                />
                             </div>
-                            <div v-if="!notification.read_at" class="w-2.5 h-2.5 rounded-full bg-primary-500 flex-shrink-0 mt-1.5" />
                         </div>
                     </div>
-                </div>
 
-                <!-- Pagination -->
-                <div v-if="notifications.last_page > 1" class="px-4 py-4 border-t border-neutral-100">
-                    <nav class="flex items-center justify-center gap-2" aria-label="Pagination">
-                        <button
-                            @click="previousPage"
-                            :disabled="notifications.current_page <= 1"
-                            class="px-3 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        >
-                            Sebelumnya
-                        </button>
-                        <span class="px-3 py-2 text-sm text-neutral-500">
-                            Halaman {{ notifications.current_page }} dari {{ notifications.last_page }}
-                        </span>
-                        <button
-                            @click="nextPage"
-                            :disabled="notifications.current_page >= notifications.last_page"
-                            class="px-3 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        >
-                            Selanjutnya
-                        </button>
-                    </nav>
+                    <div v-if="notifications.last_page > 1" class="border-t border-neutral-100 px-4 py-4">
+                        <nav class="flex items-center justify-center gap-3" aria-label="Navigasi halaman notifikasi">
+                            <button
+                                type="button"
+                                :disabled="notifications.current_page <= 1"
+                                class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                @click="goToPreviousPage"
+                            >
+                                Sebelumnya
+                            </button>
+                            <span class="px-2 text-sm text-neutral-600">
+                                Halaman {{ notifications.current_page }} dari {{ notifications.last_page }}
+                            </span>
+                            <button
+                                type="button"
+                                :disabled="notifications.current_page >= notifications.last_page"
+                                class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                @click="goToNextPage"
+                            >
+                                Selanjutnya
+                            </button>
+                        </nav>
+                    </div>
                 </div>
             </div>
-        </div>
+        </component>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
-import { router, usePage } from "@inertiajs/vue3";
-import type { PageProps } from "@/types";
+import { computed } from "vue";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import PortalLayout from "@/Layouts/PortalLayout.vue";
 
-interface Notification {
+interface NotificationItem {
     id: number;
     type: string;
-    data: Record<string, any>;
+    title?: string | null;
+    message?: string | null;
+    data: Record<string, unknown>;
     read_at: string | null;
     created_at: string;
 }
 
-interface NotificationsPageProps extends PageProps {
-    notifications: {
-        data: Notification[];
-        current_page: number;
-        last_page: number;
-        per_page: number;
-        total: number;
-    };
+interface NotificationPaginator {
+    data: NotificationItem[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
 }
 
-const page = usePage<NotificationsPageProps>();
+interface AuthUser {
+    roles?: string[];
+    unread_notifications_count?: number;
+}
 
+const statusLabels: Record<string, string> = {
+    draft: "Draf",
+    submitted: "Dikirim",
+    processing: "Diproses",
+    approved: "Disetujui",
+    rejected: "Ditolak",
+};
+
+const page = usePage<{
+    notifications: NotificationPaginator;
+    auth: { user: AuthUser | null };
+}>();
+
+const authUser = computed(() => page.props.auth?.user ?? null);
+const isAdmin = computed(() => authUser.value?.roles?.includes("admin") ?? false);
+const layoutComponent = computed(() => (isAdmin.value ? AuthenticatedLayout : PortalLayout));
 const notifications = computed(() => page.props.notifications);
-const unreadCount = computed(() => notifications.value.data.filter(n => !n.read_at).length);
-
-const markAsRead = (notification: Notification) => {
-    if (!notification.read_at) {
-        router.post(route('notifications.mark-read', notification.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                // Inertia will handle the prop update
-            }
-        });
+const unreadCount = computed(() => {
+    if (typeof authUser.value?.unread_notifications_count === "number") {
+        return authUser.value.unread_notifications_count;
     }
+
+    return notifications.value.data.filter((item) => !item.read_at).length;
+});
+
+const markAsRead = (notification: NotificationItem) => {
+    if (notification.read_at) {
+        return;
+    }
+
+    router.post(
+        route("notifications.mark-read", notification.id),
+        {},
+        {
+            preserveScroll: true,
+        },
+    );
 };
 
 const markAllAsRead = () => {
-    router.post(route('notifications.mark-all-read'), {
-        preserveScroll: true,
-    });
+    router.post(
+        route("notifications.mark-all-read"),
+        {},
+        {
+            preserveScroll: true,
+        },
+    );
 };
 
-const previousPage = () => {
+const goToPreviousPage = () => {
     if (notifications.value.current_page > 1) {
-        router.get(route('notifications.index', { page: notifications.value.current_page - 1 }), {
-            preserveScroll: true,
-        });
+        router.get(
+            route("notifications.index"),
+            { page: notifications.value.current_page - 1 },
+            { preserveScroll: true },
+        );
     }
 };
 
-const nextPage = () => {
+const goToNextPage = () => {
     if (notifications.value.current_page < notifications.value.last_page) {
-        router.get(route('notifications.index', { page: notifications.value.current_page + 1 }), {
-            preserveScroll: true,
-        });
+        router.get(
+            route("notifications.index"),
+            { page: notifications.value.current_page + 1 },
+            { preserveScroll: true },
+        );
     }
 };
 
-const getNotificationUrl = (notification: Notification): string => {
-    const pengajuanId = notification.data.pengajuan_id;
-    if (pengajuanId) {
-        return route('pengajuan.show', pengajuanId);
+const getNotificationUrl = (notification: NotificationItem): string | null => {
+    const applicationId = notification.data?.pengajuan_id;
+    if (applicationId) {
+        return route("pengajuan.show", applicationId as number | string);
     }
-    return '#';
-};
 
-const getNotificationIcon = (type: string) => {
-    switch (type) {
-        case 'pengajuan_status_changed':
-            return {
-                template: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
-            };
-        default:
-            return {
-                template: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
-            };
-    }
+    return null;
 };
 
 const getNotificationIconClass = (type: string): string => {
     switch (type) {
-        case 'pengajuan_status_changed':
-            return 'bg-primary-100 text-primary-600';
+        case "pengajuan_status_changed":
+            return "bg-primary-100 text-primary-600";
+        case "pengajuan_submitted":
+            return "bg-emerald-100 text-emerald-600";
+        case "pengajuan_data_corrected":
+            return "bg-amber-100 text-amber-700";
         default:
-            return 'bg-neutral-100 text-neutral-600';
+            return "bg-neutral-100 text-neutral-600";
     }
 };
 
-const getNotificationTitle = (notification: Notification): string => {
-    switch (notification.type) {
-        case 'pengajuan_status_changed':
-            const statusLabels: Record<string, string> = {
-                processing: 'Diproses',
-                approved: 'Disetujui',
-                rejected: 'Ditolak',
-            };
-            const status = statusLabels[notification.data.new_status] ?? notification.data.new_status;
-            return `Pengajuan ${notification.data.jenis_surat} ${status}`;
-        default:
-            return 'Notifikasi baru';
+const getNotificationTitle = (notification: NotificationItem): string => {
+    if (notification.title) {
+        return notification.title;
     }
+
+    if (notification.type === "pengajuan_status_changed") {
+        const rawStatus = String(notification.data?.new_status ?? "");
+        const statusLabel = statusLabels[rawStatus] ?? rawStatus;
+        const letterTypeName = String(notification.data?.jenis_surat ?? "surat");
+        return `Pengajuan ${letterTypeName} ${statusLabel}`.trim();
+    }
+
+    return "Notifikasi baru";
 };
 
-const getNotificationMessage = (notification: Notification): string => {
-    switch (notification.type) {
-        case 'pengajuan_status_changed':
-            return notification.data.catatan_admin
-                ? `Catatan: ${notification.data.catatan_admin}`
-                : `Status berubah dari ${notification.data.old_status} ke ${notification.data.new_status}`;
-        default:
-            return 'Anda memiliki notifikasi baru';
+const getNotificationMessage = (notification: NotificationItem): string => {
+    if (notification.message) {
+        return notification.message;
     }
+
+    if (notification.type === "pengajuan_status_changed") {
+        const adminNote = notification.data?.catatan_admin;
+        if (adminNote) {
+            return `Catatan: ${String(adminNote)}`;
+        }
+
+        const oldStatusRaw = String(notification.data?.old_status ?? "");
+        const newStatusRaw = String(notification.data?.new_status ?? "");
+        const oldStatusLabel = statusLabels[oldStatusRaw] ?? oldStatusRaw;
+        const newStatusLabel = statusLabels[newStatusRaw] ?? newStatusRaw;
+        return `Status berubah dari ${oldStatusLabel} ke ${newStatusLabel}`;
+    }
+
+    if (typeof notification.data?.message === "string" && notification.data.message) {
+        return notification.data.message;
+    }
+
+    return "Anda memiliki notifikasi baru";
 };
 
-const formatDate = (dateString: string): string => {
+const formatRelativeDate = (dateString: string): string => {
     const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
+    const diffMinutes = Math.floor(diffMs / 60000);
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 1) return 'Baru saja';
-    if (diffMins < 60) return `${diffMins} menit yang lalu`;
+    if (diffMinutes < 1) return "Baru saja";
+    if (diffMinutes < 60) return `${diffMinutes} menit yang lalu`;
     if (diffHours < 24) return `${diffHours} jam yang lalu`;
     if (diffDays < 7) return `${diffDays} hari yang lalu`;
 
-    return date.toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
+    return date.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
     });
 };
 </script>
-
-<style scoped></style>

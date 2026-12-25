@@ -1,0 +1,132 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: sipekantobekgodang-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.docker
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      MAIL_HOST: mailpit
+    volumes:
+      - .:/var/www/sipekantobekgodang:cached
+      - /var/www/sipekantobekgodang/vendor
+      - /var/www/sipekantobekgodang/node_modules
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sipekantobekgodang
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: sipekantobekgodang
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - sipekantobekgodang_mysql_data:/var/lib/mysql
+    networks:
+      - sipekantobekgodang
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sipekantobekgodang
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - sipekantobekgodang
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    command: php artisan queue:work database --queue=notifications,default --sleep=3 --tries=3
+    env_file:
+      - .env.docker
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      MAIL_HOST: mailpit
+    volumes:
+      - .:/var/www/sipekantobekgodang:cached
+      - /var/www/sipekantobekgodang/vendor
+    depends_on:
+      - app
+      - redis
+    networks:
+      - sipekantobekgodang
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    command: php artisan schedule:work
+    env_file:
+      - .env.docker
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      MAIL_HOST: mailpit
+    volumes:
+      - .:/var/www/sipekantobekgodang:cached
+      - /var/www/sipekantobekgodang/vendor
+    depends_on:
+      - app
+      - redis
+    networks:
+      - sipekantobekgodang
+
+  vite:
+    image: node:20-alpine
+    working_dir: /var/www/sipekantobekgodang
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --host"
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/var/www/sipekantobekgodang:cached
+      - /var/www/sipekantobekgodang/node_modules
+    environment:
+      NODE_ENV: development
+    networks:
+      - sipekantobekgodang
+
+networks:
+  sipekantobekgodang:
+    driver: bridge
+
+volumes:
+  sipekantobekgodang_mysql_data:

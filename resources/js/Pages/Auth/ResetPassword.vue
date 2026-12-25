@@ -1,61 +1,88 @@
 <template>
-    <Head title="Reset Password" />
+    <div>
+        <Head title="Atur Ulang Kata Sandi" />
 
-    <GuestLayout>
-        <Link href="/" class="mb-4 flex items-center justify-center">
-            <ApplicationLogo class="h-20 w-20 fill-current text-neutral-500" />
-        </Link>
+        <GuestLayout>
+            <div>
+                <div class="mb-7">
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Keamanan Akun</p>
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">Atur ulang kata sandi</h1>
+                    <p class="mt-2 text-sm leading-6 text-neutral-600">
+                        Masukkan kata sandi baru untuk mengamankan kembali akun Anda.
+                    </p>
+                </div>
 
-        <form @submit.prevent="submit">
-            <BaseInput
-                id="email"
-                name="email"
-                type="email"
-                v-model="form.email"
-                label="Email"
-                required
-                autofocus
-                autocomplete="username"
-                :error-message="form.errors.email"
-            />
+                <form @submit.prevent="submit" :aria-busy="form.processing" class="space-y-4">
+                    <div class="space-y-1">
+                        <BaseInput
+                            id="email"
+                            name="email"
+                            type="email"
+                            v-model="form.email"
+                            label="Alamat Email"
+                            placeholder="nama@email.com"
+                            required
+                            autofocus
+                            autocomplete="username"
+                            :has-error="Boolean(form.errors.email)"
+                            :error-message="form.errors.email"
+                        />
 
-            <BaseInput
-                id="password"
-                name="password"
-                type="password"
-                v-model="form.password"
-                label="Password"
-                required
-                autocomplete="new-password"
-                :error-message="form.errors.password"
-            />
+                        <BaseInput
+                            id="password"
+                            name="password"
+                            type="password"
+                            v-model="form.password"
+                            label="Kata Sandi Baru"
+                            placeholder="Masukkan kata sandi baru"
+                            required
+                            autocomplete="new-password"
+                            :has-error="Boolean(form.errors.password)"
+                            :error-message="form.errors.password"
+                        />
 
-            <BaseInput
-                id="password_confirmation"
-                name="password_confirmation"
-                type="password"
-                v-model="form.password_confirmation"
-                label="Confirm Password"
-                required
-                autocomplete="new-password"
-                :error-message="form.errors.password_confirmation"
-            />
+                        <BaseInput
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            type="password"
+                            v-model="form.password_confirmation"
+                            label="Konfirmasi Kata Sandi"
+                            placeholder="Ulangi kata sandi baru"
+                            required
+                            autocomplete="new-password"
+                            :has-error="Boolean(form.errors.password_confirmation)"
+                            :error-message="form.errors.password_confirmation"
+                        />
+                    </div>
 
-            <div class="mt-4">
-                <BaseButton variant="primary" class="w-full" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Reset Password
-                </BaseButton>
+                    <BaseButton
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        class="w-full mt-2"
+                        :is-loading="form.processing"
+                        :disabled="form.processing"
+                    >
+                        {{ form.processing ? 'Menyimpan...' : 'Atur Ulang Kata Sandi' }}
+                    </BaseButton>
+
+                    <div class="border-t border-neutral-100 pt-6 text-center text-sm leading-6 text-neutral-600">
+                        <Link :href="route('login')" class="font-semibold text-primary-600 hover:text-primary-700 transition-colors">
+                            Kembali ke halaman masuk
+                        </Link>
+                    </div>
+                </form>
             </div>
-        </form>
-    </GuestLayout>
+        </GuestLayout>
+    </div>
 </template>
 
 <script setup lang="ts">
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import BaseButton from '@/Components/ui/BaseButton.vue';
 import BaseInput from '@/Components/ui/BaseInput.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { nextTick } from 'vue';
 
 const props = defineProps<{
     email: string;
@@ -70,7 +97,15 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.post(route('password.update'), {
+    if (form.processing) return;
+
+    form.post(route('password.store'), {
+        onError: () => nextTick(() => {
+            const firstErrorField = Object.keys(form.errors)[0];
+            if (firstErrorField) {
+                document.getElementById(firstErrorField)?.focus();
+            }
+        }),
         onFinish: () => form.reset('password', 'password_confirmation'),
     });
 };

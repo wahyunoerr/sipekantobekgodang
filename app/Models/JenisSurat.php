@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JenisSurat extends Model
 {
@@ -15,8 +16,8 @@ class JenisSurat extends Model
     {
         parent::boot();
 
-        static::deleting(function ($jenisSurat) {
-            $jenisSurat->persyaratans()->detach();
+        static::deleting(function (JenisSurat $letterType) {
+            $letterType->persyaratans()->detach();
         });
     }
 
@@ -28,5 +29,10 @@ class JenisSurat extends Model
     public function form()
     {
         return $this->belongsTo(JenisForm::class, 'form_id');
+    }
+
+    public function pengajuans(): HasMany
+    {
+        return $this->hasMany(PengajuanSurat::class, 'jenis_surat_id');
     }
 }

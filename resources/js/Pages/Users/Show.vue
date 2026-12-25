@@ -1,100 +1,141 @@
 <template>
+    <div>
+        <Head title="Detail Pengguna" />
 
-    <Head title="User Details" />
+        <AuthenticatedLayout>
+            <template #header>
+                <h1 class="section-title">Detail Pengguna</h1>
+            </template>
 
-    <AuthenticatedLayout>
-        <template #header>
-            User Details
-        </template>
+            <template #description>
+                <p class="section-subtitle">Informasi lengkap akun dan data identitas pengguna.</p>
+            </template>
 
-        <div class="max-w-2xl mx-auto mt-8">
-            <div class="bg-white shadow-md rounded-lg p-6">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Name</label>
-                        <p class="text-gray-900">{{ user.name }}</p>
+            <div class="mx-auto max-w-3xl">
+                <div class="card-base p-6 sm:p-8">
+                    <div class="mb-6 flex flex-col gap-4 border-b border-neutral-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 class="text-xl font-bold text-neutral-900">{{ user.name }}</h2>
+                            <p class="mt-1 text-sm text-neutral-600">{{ user.email }}</p>
+                        </div>
+                        <span :class="roleBadgeClass">
+                            {{ primaryRoleName }}
+                        </span>
                     </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
-                        <p class="text-gray-900">{{ user.email }}</p>
+
+                    <dl class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">NIK</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ maskIdentifier(user.nik) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Nomor KK</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ maskIdentifier(user.nokk) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Jenis Kelamin</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ formatGender(user.jenis_kelamin) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Tempat Lahir</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ user.tempat_lahir || 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Tanggal Lahir</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ formatDate(user.tanggal_lahir) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Agama</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ user.agama || 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Pekerjaan</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ user.pekerjaan || 'Belum diisi' }}</dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Alamat</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ user.alamat || 'Belum diisi' }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="mt-8 flex flex-col-reverse gap-3 border-t border-neutral-100 pt-5 sm:flex-row sm:justify-end">
+                        <Link :href="route('users.index')" class="btn-secondary text-center">
+                            Kembali
+                        </Link>
+                        <Link :href="route('users.edit', user.uuid)" class="btn-primary text-center">
+                            Ubah Pengguna
+                        </Link>
                     </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Role</label>
-                        <p class="text-gray-900">{{ user.roles[0]?.name || 'No Role' }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">NIK</label>
-                        <p class="text-gray-900">{{ user.nik ? user.nik.substring(0, 3) + '****' : 'Belum diisi' }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">No KK</label>
-                        <p class="text-gray-900">{{ user.nokk ? user.nokk.substring(0, 3) + '****' : 'Belum diisi' }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Alamat</label>
-                        <p class="text-gray-900">{{ user.alamat || 'Belum diisi' }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Jenis Kelamin</label>
-                        <p class="text-gray-900">{{ user.jenis_kelamin || 'Belum diisi' }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Tempat Lahir</label>
-                        <p class="text-gray-900">{{ user.tempat_lahir || 'Belum diisi' }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Tanggal Lahir</label>
-                        <p class="text-gray-900">{{ formatDate(user.tanggal_lahir) }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Agama</label>
-                        <p class="text-gray-900">{{ user.agama || 'Belum diisi' }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Pekerjaan</label>
-                        <p class="text-gray-900">{{ user.pekerjaan || 'Belum diisi' }}</p>
-                    </div>
-                </div>
-                <div class="flex justify-end space-x-4">
-                    <button @click="goBack"
-                        class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
-                        Back
-                    </button>
                 </div>
             </div>
-        </div>
-    </AuthenticatedLayout>
+        </AuthenticatedLayout>
+    </div>
 </template>
 
 <script setup lang="ts">
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, usePage, router } from '@inertiajs/vue3';
-import { onMounted } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
-const { props } = usePage();
-const user = props.user;
+interface RoleSummary {
+    id: number;
+    name: string;
+}
 
-const fetchUserDetails = () => {
-    router.get(route('users.show', user.uuid), {}, {
-        preserveState: true,
-        onSuccess: (page) => {
-            router.reload({ preserveState: true });
-        }
-    });
-};
+interface UserDetail {
+    uuid: string;
+    name: string;
+    email: string;
+    nik?: string | null;
+    nokk?: string | null;
+    alamat?: string | null;
+    jenis_kelamin?: string | null;
+    tempat_lahir?: string | null;
+    tanggal_lahir?: string | null;
+    agama?: string | null;
+    pekerjaan?: string | null;
+    roles?: RoleSummary[];
+}
 
-onMounted(() => {
-    fetchUserDetails();
+interface UsersShowProps {
+    user: UserDetail;
+    [key: string]: unknown;
+}
+
+const page = usePage<UsersShowProps>();
+const user = computed(() => page.props.user);
+
+const primaryRoleName = computed(() => {
+    return user.value?.roles && user.value.roles.length > 0 ? user.value.roles[0].name : 'Tanpa Role';
 });
 
-const goBack = () => {
-    router.get(route('users.index'));
+const roleBadgeClass = computed(() => {
+    const roleName = primaryRoleName.value.toLowerCase();
+    if (roleName === 'admin') return 'badge-primary';
+    if (roleName === 'warga') return 'badge-success';
+    return 'badge-neutral';
+});
+
+const maskIdentifier = (value?: string | null) => {
+    if (!value) return 'Belum diisi';
+    if (value.length <= 3) return value;
+    return `${value.substring(0, 3)}****`;
 };
 
-const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'Belum diisi';
+const formatGender = (gender?: string | null) => {
+    if (gender === 'L') return 'Laki-laki';
+    if (gender === 'P') return 'Perempuan';
+    return 'Belum diisi';
+};
 
-    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
-    return new Date(dateString).toLocaleDateString('en-GB', options);
+const formatDate = (dateString?: string | null) => {
+    if (!dateString) return 'Belum diisi';
+    const parsedDate = new Date(dateString);
+    if (Number.isNaN(parsedDate.getTime())) return 'Belum diisi';
+    return parsedDate.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
 };
 </script>

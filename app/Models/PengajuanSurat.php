@@ -30,9 +30,9 @@ class PengajuanSurat extends Model
     {
         parent::boot();
 
-        static::creating(function (PengajuanSurat $pengajuan) {
-            if (empty($pengajuan->uuid)) {
-                $pengajuan->uuid = (string) Str::uuid();
+        static::creating(function (PengajuanSurat $application) {
+            if (empty($application->uuid)) {
+                $application->uuid = (string) Str::uuid();
             }
         });
     }

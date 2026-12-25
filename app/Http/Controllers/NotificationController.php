@@ -24,7 +24,7 @@ class NotificationController extends Controller
 
     public function markAsRead(Request $request, Notification $notification): RedirectResponse
     {
-        abort_unless($notification->notifiable_id === $request->user()->id && $notification->notifiable_type === get_class($request->user()), 403);
+        abort_unless($notification->user_id === $request->user()->id, 403);
 
         $notification->markAsRead();
 

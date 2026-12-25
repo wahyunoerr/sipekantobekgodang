@@ -1,95 +1,161 @@
 <template>
+    <div>
+        <Head title="Ubah Jenis Surat" />
 
-    <Head title="Edit Jenis Surat" />
+        <AuthenticatedLayout>
+            <template #header>
+                <h1 class="section-title">Ubah Jenis Surat</h1>
+            </template>
 
-    <AuthenticatedLayout>
-        <template #header>
-            Edit Jenis Surat
-        </template>
+            <template #description>
+                <p class="section-subtitle">Perbarui informasi layanan surat, jenis form, dan daftar persyaratannya.</p>
+            </template>
 
-        <div class="max-w-2xl mx-auto mt-8">
-            <div class="bg-white shadow-md rounded-lg p-6">
-                <form @submit.prevent="submit">
-                    <div class="mb-4">
-                        <label for="name" class="block text-gray-700 text-sm font-bold mb-2">Name</label>
-                        <input type="text" v-model="form.name" id="name" required
+            <div class="mx-auto max-w-3xl">
+                <div class="card-base p-6 sm:p-8">
+                    <form @submit.prevent="submit" :aria-busy="form.processing" class="space-y-6">
+                        <BaseInput
+                            id="name"
+                            name="name"
+                            v-model="form.name"
+                            label="Nama Jenis Surat"
                             placeholder="Masukkan nama jenis surat"
-                            class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                    </div>
-                    <div class="mb-4">
-                        <label for="form_id" class="block text-gray-700 text-sm font-bold mb-2">Form</label>
-                        <select v-model="form.form_id" id="form_id"
-                            class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                            <option v-for="form in forms" :key="form.id" :value="form.id">{{ form.name }}</option>
-                        </select>
-                    </div>
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm font-bold mb-2">Persyaratan</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            <div v-for="persyaratan in persyaratans" :key="persyaratan.id"
-                                class="flex items-center mb-2">
-                                <input type="checkbox" :value="persyaratan.id" v-model="form.persyaratan_ids"
-                                    class="form-checkbox h-5 w-5 text-blue-600 transition duration-150 ease-in-out"
-                                    :checked="form.persyaratan_ids.includes(persyaratan.id)" />
-                                <label class="ml-2 text-gray-700">{{ persyaratan.name }}</label>
-                            </div>
+                            required
+                            autofocus
+                            :has-error="Boolean(form.errors.name)"
+                            :error-message="form.errors.name"
+                        />
+
+                        <div>
+                            <label for="form_id" class="label-base">
+                                Jenis Form <span class="ml-0.5 text-red-500">*</span>
+                            </label>
+                            <select
+                                id="form_id"
+                                name="form_id"
+                                v-model="form.form_id"
+                                required
+                                class="input-base mt-1"
+                                :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.form_id) }"
+                            >
+                                <option value="" disabled>Pilih jenis form</option>
+                                <option v-for="formType in formTypes" :key="formType.id" :value="formType.id">
+                                    {{ formType.name }}
+                                </option>
+                            </select>
+                            <p v-if="form.errors.form_id" class="mt-1 text-xs text-red-600">
+                                {{ form.errors.form_id }}
+                            </p>
                         </div>
-                    </div>
-                    <div class="flex justify-end space-x-4">
-                        <button type="button" @click="goBack"
-                            class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
-                            Back
-                        </button>
-                        <button type="submit"
-                            class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
-                            Update
-                        </button>
-                    </div>
-                </form>
+
+                        <div>
+                            <span class="label-base">Persyaratan</span>
+                            <div
+                                v-if="requirements.length > 0"
+                                class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                            >
+                                <label
+                                    v-for="requirement in requirements"
+                                    :key="requirement.id"
+                                    :for="`requirement-${requirement.id}`"
+                                    class="flex cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3 text-sm text-neutral-700 transition-colors hover:border-primary-300 hover:bg-primary-50/40"
+                                    :class="{ 'border-primary-500 bg-primary-50/60 text-primary-900': form.persyaratan_ids.includes(requirement.id) }"
+                                >
+                                    <input
+                                        :id="`requirement-${requirement.id}`"
+                                        type="checkbox"
+                                        :value="requirement.id"
+                                        v-model="form.persyaratan_ids"
+                                        class="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
+                                    />
+                                    <span class="font-medium">{{ requirement.name }}</span>
+                                </label>
+                            </div>
+                            <p v-else class="mt-1 text-sm text-neutral-500">
+                                Belum ada data persyaratan yang tersedia.
+                            </p>
+                            <p v-if="form.errors.persyaratan_ids" class="mt-1 text-xs text-red-600">
+                                {{ form.errors.persyaratan_ids }}
+                            </p>
+                        </div>
+
+                        <div class="flex flex-col-reverse gap-3 border-t border-neutral-100 pt-5 sm:flex-row sm:justify-end">
+                            <Link :href="route('jenis-surats.index')" class="btn-secondary text-center">
+                                Kembali
+                            </Link>
+                            <BaseButton
+                                type="submit"
+                                variant="primary"
+                                :is-loading="form.processing"
+                                :disabled="form.processing"
+                            >
+                                Simpan Perubahan
+                            </BaseButton>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
-    </AuthenticatedLayout>
+        </AuthenticatedLayout>
+    </div>
 </template>
 
 <script setup lang="ts">
+import BaseButton from '@/Components/ui/BaseButton.vue';
+import BaseInput from '@/Components/ui/BaseInput.vue';
+import { toast } from '@/composables/useToast';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, useForm, usePage, router } from '@inertiajs/vue3';
-import Swal from 'sweetalert2';
-import { ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
-const { props } = usePage();
-const forms = ref(props.forms);
-const persyaratans = ref(props.persyaratans);
+interface OptionItem {
+    id: number;
+    name: string;
+}
+
+interface EditableLetterType {
+    id: number;
+    name: string;
+    form_id: number | null;
+    persyaratans?: OptionItem[];
+}
+
+interface LetterTypesEditProps {
+    jenisSurat: EditableLetterType;
+    forms: OptionItem[];
+    persyaratans: OptionItem[];
+    [key: string]: unknown;
+}
+
+const page = usePage<LetterTypesEditProps>();
+const letterType = computed(() => page.props.jenisSurat);
+const formTypes = computed(() => page.props.forms ?? []);
+const requirements = computed(() => page.props.persyaratans ?? []);
 
 const form = useForm({
-    name: props.jenisSurat.name,
-    form_id: props.jenisSurat.form_id,
-    persyaratan_ids: props.jenisSurat.persyaratans ? props.jenisSurat.persyaratans.map(p => p.id) : []
+    name: letterType.value?.name ?? '',
+    form_id: (letterType.value?.form_id ?? '') as string | number,
+    persyaratan_ids: letterType.value?.persyaratans
+        ? letterType.value.persyaratans.map((requirement) => requirement.id)
+        : ([] as number[]),
 });
 
+const getFirstErrorMessage = (errors: Record<string, string | string[]>, fallback: string) => {
+    const value = Object.values(errors)[0];
+    if (Array.isArray(value)) return value[0] || fallback;
+    return value || fallback;
+};
+
 const submit = () => {
-    form.put(route('jenis-surats.update', { jenis_surat: props.jenisSurat.id }), {
+    if (form.processing) return;
+
+    form.put(route('jenis-surats.update', letterType.value.id), {
+        preserveScroll: true,
         onSuccess: () => {
-            Swal.fire({
-                icon: 'success',
-                title: 'Success',
-                text: 'Jenis Surat updated successfully!',
-            });
+            toast.success('Jenis surat berhasil diperbarui.');
         },
         onError: (errors) => {
-            Swal.fire({
-                icon: 'error',
-                title: 'Oops...',
-                text: 'Something went wrong!',
-            });
-        }
+            toast.error(getFirstErrorMessage(errors, 'Gagal memperbarui jenis surat. Periksa kembali data Anda.'));
+        },
     });
 };
-
-const goBack = () => {
-    router.get(route('jenis-surats.index'));
-};
 </script>
-
-<style scoped>
-</style>

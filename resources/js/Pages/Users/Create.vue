@@ -1,122 +1,251 @@
 <template>
+    <div>
+        <Head title="Tambah Pengguna" />
 
-    <Head title="Create User" />
+        <AuthenticatedLayout>
+            <template #header>
+                <h1 class="section-title">Tambah Pengguna</h1>
+            </template>
 
-    <AuthenticatedLayout>
-        <template #header>
-            Create User
-        </template>
+            <template #description>
+                <p class="section-subtitle">Tambahkan akun pengguna baru beserta data identitas dan perannya.</p>
+            </template>
 
-        <div class="max-w-2xl mx-auto mt-8">
-            <div class="bg-white shadow-md rounded-lg p-6">
-                <form @submit.prevent="submit">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="mb-4">
-                            <label for="name" class="block text-gray-700 text-sm font-bold mb-2">Name</label>
-                            <input type="text" v-model="form.name" id="name" placeholder="Enter user name"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                        <div class="mb-4">
-                            <label for="email" class="block text-gray-700 text-sm font-bold mb-2">Email</label>
-                            <input type="email" v-model="form.email" id="email" placeholder="Enter user email"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                        <div class="mb-4">
-                            <label for="role" class="block text-gray-700 text-sm font-bold mb-2">Role</label>
-                            <select v-model="form.role" id="role" required
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                                <option v-for="role in roles" :key="role.id" :value="role.name">{{ role.name }}</option>
-                            </select>
-                        </div>
-                        <div class="mb-4">
-                            <label for="nik" class="block text-gray-700 text-sm font-bold mb-2">NIK</label>
-                            <input type="text" v-model="form.nik" id="nik" required placeholder="Enter NIK"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                        <div class="mb-4">
-                            <label for="nokk" class="block text-gray-700 text-sm font-bold mb-2">No KK</label>
-                            <input type="text" v-model="form.nokk" id="nokk" required placeholder="Enter No KK"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            <div class="mx-auto max-w-3xl">
+                <div class="card-base p-6 sm:p-8">
+                    <form @submit.prevent="submit" :aria-busy="form.processing" class="space-y-6">
+                        <div class="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
+                            <BaseInput
+                                id="name"
+                                name="name"
+                                v-model="form.name"
+                                label="Nama Lengkap"
+                                placeholder="Masukkan nama lengkap"
+                                required
+                                autocomplete="name"
+                                :has-error="Boolean(form.errors.name)"
+                                :error-message="form.errors.name"
+                            />
+
+                            <BaseInput
+                                id="email"
+                                name="email"
+                                type="email"
+                                v-model="form.email"
+                                label="Alamat Email"
+                                placeholder="nama@email.com"
+                                required
+                                autocomplete="email"
+                                :has-error="Boolean(form.errors.email)"
+                                :error-message="form.errors.email"
+                            />
+
+                            <div class="mb-4">
+                                <label for="role" class="label-base">
+                                    Role <span class="ml-0.5 text-red-500">*</span>
+                                </label>
+                                <select
+                                    id="role"
+                                    name="role"
+                                    v-model="form.role"
+                                    required
+                                    class="input-base mt-1"
+                                    :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.role) }"
+                                >
+                                    <option value="" disabled>Pilih role pengguna</option>
+                                    <option v-for="role in roles" :key="role.id" :value="role.name">
+                                        {{ role.name }}
+                                    </option>
+                                </select>
+                                <p v-if="form.errors.role" class="mt-1 text-xs text-red-600">
+                                    {{ form.errors.role }}
+                                </p>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="jenis_kelamin" class="label-base">
+                                    Jenis Kelamin <span class="ml-0.5 text-red-500">*</span>
+                                </label>
+                                <select
+                                    id="jenis_kelamin"
+                                    name="jenis_kelamin"
+                                    v-model="form.jenis_kelamin"
+                                    required
+                                    class="input-base mt-1"
+                                    :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.jenis_kelamin) }"
+                                >
+                                    <option value="" disabled>Pilih jenis kelamin</option>
+                                    <option value="L">Laki-laki</option>
+                                    <option value="P">Perempuan</option>
+                                </select>
+                                <p v-if="form.errors.jenis_kelamin" class="mt-1 text-xs text-red-600">
+                                    {{ form.errors.jenis_kelamin }}
+                                </p>
+                            </div>
+
+                            <BaseInput
+                                id="nik"
+                                name="nik"
+                                v-model="form.nik"
+                                label="NIK"
+                                placeholder="16 digit NIK"
+                                required
+                                inputmode="numeric"
+                                maxlength="16"
+                                :has-error="Boolean(form.errors.nik)"
+                                :error-message="form.errors.nik"
+                            >
+                                <template #helper>Masukkan 16 digit angka sesuai KTP.</template>
+                            </BaseInput>
+
+                            <BaseInput
+                                id="nokk"
+                                name="nokk"
+                                v-model="form.nokk"
+                                label="Nomor KK"
+                                placeholder="16 digit nomor KK"
+                                required
+                                inputmode="numeric"
+                                maxlength="16"
+                                :has-error="Boolean(form.errors.nokk)"
+                                :error-message="form.errors.nokk"
+                            >
+                                <template #helper>Masukkan 16 digit angka sesuai Kartu Keluarga.</template>
+                            </BaseInput>
+
+                            <BaseInput
+                                id="tempat_lahir"
+                                name="tempat_lahir"
+                                v-model="form.tempat_lahir"
+                                label="Tempat Lahir"
+                                placeholder="Masukkan tempat lahir"
+                                required
+                                :has-error="Boolean(form.errors.tempat_lahir)"
+                                :error-message="form.errors.tempat_lahir"
+                            />
+
+                            <BaseInput
+                                id="tanggal_lahir"
+                                name="tanggal_lahir"
+                                type="date"
+                                v-model="form.tanggal_lahir"
+                                label="Tanggal Lahir"
+                                required
+                                :has-error="Boolean(form.errors.tanggal_lahir)"
+                                :error-message="form.errors.tanggal_lahir"
+                            />
+
+                            <BaseInput
+                                id="agama"
+                                name="agama"
+                                v-model="form.agama"
+                                label="Agama"
+                                placeholder="Contoh: Islam"
+                                required
+                                :has-error="Boolean(form.errors.agama)"
+                                :error-message="form.errors.agama"
+                            />
+
+                            <BaseInput
+                                id="pekerjaan"
+                                name="pekerjaan"
+                                v-model="form.pekerjaan"
+                                label="Pekerjaan"
+                                placeholder="Masukkan pekerjaan"
+                                required
+                                :has-error="Boolean(form.errors.pekerjaan)"
+                                :error-message="form.errors.pekerjaan"
+                            />
+
+                            <BaseInput
+                                id="password"
+                                name="password"
+                                type="password"
+                                v-model="form.password"
+                                label="Kata Sandi"
+                                placeholder="Minimal 8 karakter"
+                                required
+                                autocomplete="new-password"
+                                :has-error="Boolean(form.errors.password)"
+                                :error-message="form.errors.password"
+                            />
+
+                            <BaseInput
+                                id="password_confirmation"
+                                name="password_confirmation"
+                                type="password"
+                                v-model="passwordConfirmation"
+                                label="Konfirmasi Kata Sandi"
+                                placeholder="Ulangi kata sandi"
+                                required
+                                autocomplete="new-password"
+                                :has-error="Boolean(passwordConfirmationError)"
+                                :error-message="passwordConfirmationError"
+                            />
                         </div>
 
-                        <div class="mb-4">
-                            <label for="jenis_kelamin" class="block text-gray-700 text-sm font-bold mb-2">Jenis
-                                Kelamin</label>
-                            <select v-model="form.jenis_kelamin" id="jenis_kelamin" required
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                                <option value="L">Laki-laki</option>
-                                <option value="P">Perempuan</option>
-                            </select>
+                        <div>
+                            <label for="alamat" class="label-base">
+                                Alamat <span class="ml-0.5 text-red-500">*</span>
+                            </label>
+                            <textarea
+                                id="alamat"
+                                name="alamat"
+                                v-model="form.alamat"
+                                rows="3"
+                                required
+                                placeholder="Masukkan alamat lengkap sesuai domisili"
+                                class="input-base mt-1"
+                                :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.alamat) }"
+                            ></textarea>
+                            <p v-if="form.errors.alamat" class="mt-1 text-xs text-red-600">
+                                {{ form.errors.alamat }}
+                            </p>
                         </div>
-                        <div class="mb-4">
-                            <label for="tempat_lahir" class="block text-gray-700 text-sm font-bold mb-2">Tempat
-                                Lahir</label>
-                            <input type="text" v-model="form.tempat_lahir" id="tempat_lahir" required
-                                placeholder="Enter Tempat Lahir"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+
+                        <div class="flex flex-col-reverse gap-3 border-t border-neutral-100 pt-5 sm:flex-row sm:justify-end">
+                            <Link :href="route('users.index')" class="btn-secondary text-center">
+                                Kembali
+                            </Link>
+                            <BaseButton
+                                type="submit"
+                                variant="primary"
+                                :is-loading="form.processing"
+                                :disabled="form.processing"
+                            >
+                                Simpan Pengguna
+                            </BaseButton>
                         </div>
-                        <div class="mb-4">
-                            <label for="tanggal_lahir" class="block text-gray-700 text-sm font-bold mb-2">Tanggal
-                                Lahir</label>
-                            <input type="date" v-model="form.tanggal_lahir" id="tanggal_lahir" required
-                                placeholder="Enter Tanggal Lahir"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                        <div class="mb-4">
-                            <label for="agama" class="block text-gray-700 text-sm font-bold mb-2">Agama</label>
-                            <input type="text" v-model="form.agama" id="agama" required placeholder="Enter Agama"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                        <div class="mb-4">
-                            <label for="pekerjaan" class="block text-gray-700 text-sm font-bold mb-2">Pekerjaan</label>
-                            <input type="text" v-model="form.pekerjaan" id="pekerjaan" required
-                                placeholder="Enter Pekerjaan"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                        <div class="mb-4">
-                            <label for="password" class="block text-gray-700 text-sm font-bold mb-2">Password</label>
-                            <input type="password" v-model="form.password" id="password" required
-                                placeholder="Enter password"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                        <div class="mb-4">
-                            <label for="retypePassword" class="block text-gray-700 text-sm font-bold mb-2">Retype
-                                Password</label>
-                            <input type="password" v-model="retypePassword" id="retypePassword" required
-                                placeholder="Retype password"
-                                class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
-                        </div>
-                    </div>
-                    <div class="mb-4">
-                        <label for="alamat" class="block text-gray-700 text-sm font-bold mb-2">Alamat</label>
-                        <textarea v-model="form.alamat" id="alamat" required placeholder="Enter Alamat"
-                            class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
-                    </div>
-                    <div class="flex justify-end space-x-4">
-                        <button @click="goBack"
-                            class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
-                            Back
-                        </button>
-                        <button type="submit"
-                            class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
-                            Create
-                        </button>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
-        </div>
-    </AuthenticatedLayout>
+        </AuthenticatedLayout>
+    </div>
 </template>
 
 <script setup lang="ts">
+import BaseButton from '@/Components/ui/BaseButton.vue';
+import BaseInput from '@/Components/ui/BaseInput.vue';
+import { toast } from '@/composables/useToast';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, useForm, usePage, router } from '@inertiajs/vue3';
-import Swal from 'sweetalert2';
-import { ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
-const { props } = usePage();
-const roles = props.roles;
-const retypePassword = ref('');
+interface RoleOption {
+    id: number;
+    name: string;
+}
+
+interface UsersCreateProps {
+    roles: RoleOption[];
+    [key: string]: unknown;
+}
+
+const page = usePage<UsersCreateProps>();
+const roles = computed(() => page.props.roles ?? []);
+const passwordConfirmation = ref('');
+const passwordConfirmationError = ref('');
+
 const form = useForm({
     name: '',
     email: '',
@@ -132,36 +261,30 @@ const form = useForm({
     pekerjaan: '',
 });
 
+const getFirstErrorMessage = (errors: Record<string, string | string[]>, fallback: string) => {
+    const value = Object.values(errors)[0];
+    if (Array.isArray(value)) return value[0] || fallback;
+    return value || fallback;
+};
+
 const submit = () => {
-    if (form.password !== retypePassword.value) {
-        Swal.fire({
-            icon: 'error',
-            title: 'Oops...',
-            text: 'Passwords do not match!',
-        });
+    if (form.processing) return;
+
+    passwordConfirmationError.value = '';
+    if (form.password !== passwordConfirmation.value) {
+        passwordConfirmationError.value = 'Konfirmasi kata sandi tidak cocok.';
+        toast.error('Konfirmasi kata sandi tidak cocok.');
         return;
     }
 
     form.post(route('users.store'), {
+        preserveScroll: true,
         onSuccess: () => {
-            Swal.fire({
-                icon: 'success',
-                title: 'Success',
-                text: 'User created successfully!',
-            });
+            toast.success('Pengguna baru berhasil ditambahkan.');
         },
         onError: (errors) => {
-            Swal.fire({
-                icon: 'error',
-                title: 'Oops...',
-                text: 'Something went wrong!',
-            });
+            toast.error(getFirstErrorMessage(errors, 'Gagal menyimpan pengguna. Periksa kembali data Anda.'));
         },
-        preserveState: true,
     });
-};
-
-const goBack = () => {
-    router.get(route('users.index'));
 };
 </script>
