@@ -507,9 +507,15 @@ const resolveFileKind = (fileName: string, mimeType?: string): "pdf" | "image" |
 const openAttachmentPreview = (file: SubmissionFile | HistoricalFileItem) => {
     const downloadUrl = route("pengajuan.berkas", [application.value.id, file.id]);
     const previewUrl = `${downloadUrl}${downloadUrl.includes("?") ? "&" : "?"}preview=1`;
+    const requirementTitle =
+        "persyaratan" in file && file.persyaratan?.name
+            ? file.persyaratan.name
+            : "persyaratan_name" in file && file.persyaratan_name
+              ? file.persyaratan_name
+              : "Pratinjau Berkas";
 
     previewTarget.value = {
-        title: ("persyaratan_name" in file ? file.persyaratan_name : file.persyaratan?.name) || "Pratinjau Berkas",
+        title: requirementTitle,
         fileName: file.nama_asli,
         previewUrl,
         downloadUrl,

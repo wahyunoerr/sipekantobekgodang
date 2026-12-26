@@ -3,6 +3,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "typecheck": "vue-tsc --noEmit",
         "build": "vite build && vite build --ssr resources/js/entry-server.ts"
     },
     "devDependencies": {
@@ -17,9 +18,10 @@
         "postcss": "^8.4.31",
         "pusher-js": "^8.4",
         "tailwindcss": "^3.2.1",
-        "typescript": "^7.0.2",
+        "typescript": "^5.9.3",
         "vite": "^6.2.0",
-        "vue": "^3.4.0"
+        "vue": "^3.4.0",
+        "vue-tsc": "^3.4.5"
     },
     "dependencies": {
         "sweetalert2": "^11.6.13"

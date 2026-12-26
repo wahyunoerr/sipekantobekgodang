@@ -5,7 +5,7 @@ import { _ as _sfc_main$1 } from "./AuthenticatedLayout-BTS35VOl.js";
 import { _ as _sfc_main$2 } from "./PortalLayout-CmYKpv4R.js";
 import { _ as _sfc_main$3 } from "./BaseButton-Be2AQ8dW.js";
 import { _ as _sfc_main$7 } from "./BaseModal-CpelXE2x.js";
-import { _ as _sfc_main$4 } from "./UploadProgress-CQwzvMmR.js";
+import { _ as _sfc_main$4 } from "./UploadProgress-BdTImzcw.js";
 import { u as useToast } from "./useToast-CnMoWclk.js";
 import _sfc_main$5 from "./ApplicantFields-BDBfPFfh.js";
 import _sfc_main$6 from "./RequirementUploads-shywxEoC.js";
@@ -512,8 +512,9 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       var _a;
       const downloadUrl = route("pengajuan.berkas", [application.value.id, file.id]);
       const previewUrl = `${downloadUrl}${downloadUrl.includes("?") ? "&" : "?"}preview=1`;
+      const requirementTitle = "persyaratan" in file && ((_a = file.persyaratan) == null ? void 0 : _a.name) ? file.persyaratan.name : "persyaratan_name" in file && file.persyaratan_name ? file.persyaratan_name : "Pratinjau Berkas";
       previewTarget.value = {
-        title: ("persyaratan_name" in file ? file.persyaratan_name : (_a = file.persyaratan) == null ? void 0 : _a.name) || "Pratinjau Berkas",
+        title: requirementTitle,
         fileName: file.nama_asli,
         previewUrl,
         downloadUrl,

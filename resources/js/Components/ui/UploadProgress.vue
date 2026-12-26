@@ -1,6 +1,6 @@
 <template>
     <div
-        v-if="progress !== null && progress > 0 && progress < 100"
+        v-if="typeof progress === 'number' && progress > 0 && progress < 100"
         class="w-full"
         role="progressbar"
         :aria-valuenow="progress"
@@ -22,6 +22,6 @@
 
 <script setup lang="ts">
 defineProps<{
-    progress: number | null;
+    progress?: number | null;
 }>();
 </script>

@@ -8,7 +8,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
   },
   setup(__props) {
     return (_ctx, _push, _parent, _attrs) => {
-      if (__props.progress !== null && __props.progress > 0 && __props.progress < 100) {
+      if (typeof __props.progress === "number" && __props.progress > 0 && __props.progress < 100) {
         _push(`<div${ssrRenderAttrs(mergeProps({
           class: "w-full",
           role: "progressbar",
