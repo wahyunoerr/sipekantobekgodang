@@ -7,7 +7,7 @@
 
             <main class="flex-1 bg-surface-50 pt-16">
                 <div class="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
-                    <div v-if="visibleSuccess" role="status" class="mb-5 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    <div v-if="visibleSuccess" role="status" class="print:hidden mb-5 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                         <span>{{ visibleSuccess }}</span>
                         <button
                             type="button"
@@ -21,7 +21,7 @@
                         </button>
                     </div>
 
-                    <div v-if="visibleInfo" role="status" class="mb-5 flex items-start justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                    <div v-if="visibleInfo" role="status" class="print:hidden mb-5 flex items-start justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
                         <span>{{ visibleInfo }}</span>
                         <button
                             type="button"
@@ -35,7 +35,7 @@
                         </button>
                     </div>
 
-                    <div v-if="visibleError" role="alert" class="mb-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <div v-if="visibleError" role="alert" class="print:hidden mb-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                         <span>{{ visibleError }}</span>
                         <button
                             type="button"
@@ -107,22 +107,10 @@ const flash = computed<FlashMessages>(() => {
 });
 
 watch(
-    () => flash.value.success,
+    () => page.props.flash,
     () => {
         dismissedFlash.success = false;
-    },
-);
-
-watch(
-    () => flash.value.info,
-    () => {
         dismissedFlash.info = false;
-    },
-);
-
-watch(
-    () => flash.value.error,
-    () => {
         dismissedFlash.error = false;
     },
 );

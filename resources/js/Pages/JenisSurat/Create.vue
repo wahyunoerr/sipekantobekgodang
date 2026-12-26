@@ -43,6 +43,12 @@
                                     {{ formType.name }}
                                 </option>
                             </select>
+                            <p v-if="formTypes.length === 0" class="mt-2 text-xs text-amber-700">
+                                Belum ada jenis form.
+                                <Link :href="route('jenis-forms.create')" class="font-semibold underline hover:text-amber-900">
+                                    Tambah jenis form terlebih dahulu →
+                                </Link>
+                            </p>
                             <p v-if="form.errors.form_id" class="mt-1 text-xs text-red-600">
                                 {{ form.errors.form_id }}
                             </p>
@@ -73,6 +79,9 @@
                             </div>
                             <p v-else class="mt-1 text-sm text-neutral-500">
                                 Belum ada data persyaratan yang tersedia.
+                                <Link :href="route('persyaratan.create')" class="font-semibold text-primary-600 underline hover:text-primary-700">
+                                    Tambah persyaratan →
+                                </Link>
                             </p>
                             <p v-if="form.errors.persyaratan_ids" class="mt-1 text-xs text-red-600">
                                 {{ form.errors.persyaratan_ids }}
@@ -139,9 +148,6 @@ const submit = () => {
 
     form.post(route('jenis-surats.store'), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Jenis surat berhasil ditambahkan.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menambahkan jenis surat. Periksa kembali data Anda.'));
         },

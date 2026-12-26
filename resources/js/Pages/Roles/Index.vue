@@ -1,10 +1,10 @@
 <template>
     <div>
-        <Head title="Manajemen Role" />
+        <Head title="Manajemen Peran" />
 
         <AuthenticatedLayout>
             <template #header>
-                <h1 class="section-title">Manajemen Role</h1>
+                <h1 class="section-title">Manajemen Peran</h1>
             </template>
 
             <template #description>
@@ -18,8 +18,8 @@
                             <input
                                 v-model="searchQuery"
                                 type="search"
-                                placeholder="Cari nama role..."
-                                aria-label="Cari role"
+                                placeholder="Cari nama peran..."
+                                aria-label="Cari peran"
                                 class="input-base pl-10 pr-4 py-2.5"
                             />
                             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-neutral-400">
@@ -47,17 +47,60 @@
                         <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
-                        Tambah Role
+                        Tambah Peran
                     </Link>
                 </div>
 
+                <div class="space-y-3 md:hidden">
+                    <div
+                        v-if="roles.length === 0"
+                        class="card-base px-5 py-10 text-center text-sm text-neutral-500"
+                    >
+                        Tidak ada peran yang ditemukan. Coba ubah kata kunci pencarian Anda.
+                    </div>
+                    <article
+                        v-for="(role, index) in roles"
+                        :key="`mobile-${role.id}`"
+                        class="card-base space-y-3 p-4"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-sm font-semibold text-neutral-900">{{ role.name }}</p>
+                                    <span v-if="isCoreRole(role.name)" class="badge-primary">Peran Inti</span>
+                                </div>
+                                <p class="mt-1 text-xs text-neutral-500">#{{ getRowNumber(index) }}</p>
+                            </div>
+                            <span class="badge-neutral shrink-0">{{ role.users_count ?? 0 }} pengguna</span>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+                            <Link :href="route('roles.show', role.id)" class="btn-secondary btn-sm">Detail</Link>
+                            <Link v-if="!isCoreRole(role.name)" :href="route('roles.edit', role.id)" class="btn-outline btn-sm">Ubah</Link>
+                            <button
+                                type="button"
+                                :disabled="isDeleteDisabled(role)"
+                                :title="getDeleteTooltip(role)"
+                                class="btn-sm rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                                :class="
+                                    isDeleteDisabled(role)
+                                        ? 'cursor-not-allowed border-neutral-200 text-neutral-300'
+                                        : 'border-red-200 text-red-600 hover:bg-red-50'
+                                "
+                                @click="deleteRole(role)"
+                            >
+                                Hapus
+                            </button>
+                        </div>
+                    </article>
+                </div>
+
                 <div class="card-base">
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-left">
                             <thead>
                                 <tr class="border-b border-neutral-100 bg-neutral-50">
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">No</th>
-                                    <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Nama Role</th>
+                                    <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Nama Peran</th>
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Jumlah Pengguna</th>
                                     <th class="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">Aksi</th>
                                 </tr>
@@ -65,7 +108,7 @@
                             <tbody class="divide-y divide-neutral-100">
                                 <tr v-if="roles.length === 0">
                                     <td colspan="4" class="px-6 py-12 text-center text-sm text-neutral-500">
-                                        Tidak ada role yang ditemukan. Coba ubah kata kunci pencarian Anda.
+                                        Tidak ada peran yang ditemukan. Coba ubah kata kunci pencarian Anda.
                                     </td>
                                 </tr>
                                 <tr
@@ -79,7 +122,7 @@
                                     <td class="whitespace-nowrap px-6 py-4">
                                         <div class="flex items-center gap-2">
                                             <span class="text-sm font-medium text-neutral-900">{{ role.name }}</span>
-                                            <span v-if="isCoreRole(role.name)" class="badge-primary">Role Inti</span>
+                                            <span v-if="isCoreRole(role.name)" class="badge-primary">Peran Inti</span>
                                         </div>
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4">
@@ -91,7 +134,7 @@
                                                 :href="route('roles.show', role.id)"
                                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600"
                                                 title="Lihat Detail"
-                                                aria-label="Lihat detail role"
+                                                aria-label="Lihat detail peran"
                                             >
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -102,8 +145,8 @@
                                                 v-if="!isCoreRole(role.name)"
                                                 :href="route('roles.edit', role.id)"
                                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600"
-                                                title="Ubah Role"
-                                                aria-label="Ubah role"
+                                                title="Ubah Peran"
+                                                aria-label="Ubah peran"
                                             >
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z" />
@@ -112,11 +155,11 @@
                                             <span
                                                 v-else
                                                 class="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-lg text-neutral-300"
-                                                title="Role inti sistem tidak dapat diubah"
-                                                aria-label="Role inti sistem tidak dapat diubah"
+                                                title="Peran inti sistem tidak dapat diubah"
+                                                aria-label="Peran inti sistem tidak dapat diubah"
                                             >
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                                 </svg>
                                             </span>
                                             <button
@@ -146,7 +189,7 @@
                         class="flex flex-col items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50 px-6 py-4 sm:flex-row"
                     >
                         <p class="text-sm text-neutral-500">
-                            Menampilkan {{ rolesPaginator.from ?? 0 }}–{{ rolesPaginator.to ?? 0 }} dari {{ rolesPaginator.total ?? roles.length }} role
+                            Menampilkan {{ rolesPaginator.from ?? 0 }}–{{ rolesPaginator.to ?? 0 }} dari {{ rolesPaginator.total ?? roles.length }} peran
                         </p>
                         <Pagination :links="rolesPaginator.links" />
                     </div>
@@ -222,9 +265,9 @@ const isDeleteDisabled = (role: RoleItem) => {
 };
 
 const getDeleteTooltip = (role: RoleItem) => {
-    if (isCoreRole(role.name)) return 'Role inti sistem tidak dapat dihapus';
-    if ((role.users_count ?? 0) > 0) return 'Role masih digunakan oleh pengguna';
-    return 'Hapus Role';
+    if (isCoreRole(role.name)) return 'Peran inti sistem tidak dapat dihapus';
+    if ((role.users_count ?? 0) > 0) return 'Peran masih digunakan oleh pengguna';
+    return 'Hapus Peran';
 };
 
 const getFirstErrorMessage = (errors: Record<string, string | string[]>, fallback: string) => {
@@ -256,8 +299,8 @@ const deleteRole = async (role: RoleItem) => {
     }
 
     const result = await toast.confirm({
-        title: 'Hapus Role?',
-        text: `Role "${role.name}" akan dihapus permanen.`,
+        title: 'Hapus Peran?',
+        text: `Peran "${role.name}" akan dihapus permanen.`,
         confirmButtonText: 'Ya, Hapus',
         cancelButtonText: 'Batal',
         icon: 'warning',
@@ -267,11 +310,8 @@ const deleteRole = async (role: RoleItem) => {
 
     router.delete(route('roles.destroy', role.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Role berhasil dihapus.');
-        },
         onError: (errors) => {
-            toast.error(getFirstErrorMessage(errors, 'Gagal menghapus role. Silakan coba lagi.'));
+            toast.error(getFirstErrorMessage(errors, 'Gagal menghapus peran. Silakan coba lagi.'));
         },
     });
 };

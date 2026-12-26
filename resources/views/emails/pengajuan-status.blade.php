@@ -1,23 +1,31 @@
+@php
+    $escapeMarkdownText = static fn (?string $value): string => str_replace(
+        ['[', ']', '(', ')'],
+        ['\[', '\]', '\(', '\)'],
+        (string) $value,
+    );
+@endphp
 @component('mail::message')
 # Perubahan Status Pengajuan Surat
 
-Halo **{{ $pengajuan->user?->name ?? 'Pemohon' }}**,
+Halo **{{ $escapeMarkdownText($recipientName) }}**,
 
-Status pengajuan surat Anda telah berubah.
+Status pengajuan surat Anda telah berubah dari **{{ $oldStatusLabel }}** menjadi **{{ $statusLabel }}**.
 
 **Detail Pengajuan:**
-@if (! empty($pengajuan->nomor_surat))
-- **Nomor Surat:** {{ $pengajuan->nomor_surat }}
+@if (! empty($nomorSurat))
+- **Nomor Surat:** {{ $escapeMarkdownText($nomorSurat) }}
 @endif
-- **Jenis Surat:** {{ $pengajuan->jenisSurat?->name ?? '-' }}
+- **Jenis Surat:** {{ $escapeMarkdownText($jenisSuratName) }}
+- **Status Sebelumnya:** {{ $oldStatusLabel }}
 - **Status Baru:** **{{ $statusLabel }}**
-@if (! empty($pengajuan->catatan_admin))
-- **Catatan Admin:** {{ $pengajuan->catatan_admin }}
+@if (! empty($adminNote))
+- **Catatan Admin:** {{ $escapeMarkdownText($adminNote) }}
 @endif
 
 ---
 
-@component('mail::button', ['url' => route('pengajuan.show', $pengajuan)])
+@component('mail::button', ['url' => $detailUrl])
 Lihat Detail Pengajuan
 @endcomponent
 

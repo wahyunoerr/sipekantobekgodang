@@ -1,10 +1,10 @@
 <template>
     <div>
-        <Head title="Ubah Role" />
+        <Head title="Ubah Peran" />
 
         <AuthenticatedLayout>
             <template #header>
-                <h1 class="section-title">Ubah Role</h1>
+                <h1 class="section-title">Ubah Peran</h1>
             </template>
 
             <template #description>
@@ -18,15 +18,15 @@
                         role="alert"
                         class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
                     >
-                        Role inti sistem (admin/warga) tidak dapat diubah namanya untuk menjaga keamanan akses aplikasi.
+                        Peran inti sistem (admin/warga) tidak dapat diubah namanya untuk menjaga keamanan akses aplikasi.
                     </div>
                     <form @submit.prevent="submit" :aria-busy="form.processing" class="space-y-6">
                         <BaseInput
                             id="name"
                             name="name"
                             v-model="form.name"
-                            label="Nama Role"
-                            placeholder="Masukkan nama role"
+                            label="Nama Peran"
+                            placeholder="Masukkan nama peran"
                             required
                             autofocus
                             :disabled="isCoreRole"
@@ -94,11 +94,8 @@ const submit = () => {
 
     form.put(route('roles.update', role.value.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Role berhasil diperbarui.');
-        },
         onError: (errors) => {
-            toast.error(getFirstErrorMessage(errors, 'Gagal memperbarui role. Periksa kembali data Anda.'));
+            toast.error(getFirstErrorMessage(errors, 'Gagal memperbarui peran. Periksa kembali data Anda.'));
         },
     });
 };

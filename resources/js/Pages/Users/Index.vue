@@ -51,15 +51,72 @@
                     </Link>
                 </div>
 
+                <div class="space-y-3 md:hidden">
+                    <div
+                        v-if="users.length === 0"
+                        class="card-base px-5 py-10 text-center text-sm text-neutral-500"
+                    >
+                        Tidak ada pengguna yang ditemukan. Coba ubah kata kunci pencarian Anda.
+                    </div>
+                    <article
+                        v-for="(user, index) in users"
+                        :key="`mobile-${user.uuid}`"
+                        class="card-base space-y-3 p-4"
+                    >
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <div
+                                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                                    :class="getUserAvatarColor(user)"
+                                >
+                                    {{ getUserInitial(user) }}
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-semibold text-neutral-900">{{ user.name }}</p>
+                                    <p class="truncate text-xs text-neutral-500">{{ user.email || '-' }}</p>
+                                </div>
+                            </div>
+                            <span :class="['shrink-0', getRoleBadgeClass(user)]">
+                                {{ getPrimaryRoleName(user) }}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600">
+                            <span>#{{ getRowNumber(index) }}</span>
+                            <span>NIK: {{ maskNik(user.nik) }}</span>
+                            <span v-if="typeof user.pengajuans_count === 'number'">
+                                {{ user.pengajuans_count }} pengajuan
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+                            <Link :href="route('users.show', user.uuid)" class="btn-secondary btn-sm">Detail</Link>
+                            <Link :href="route('users.edit', user.uuid)" class="btn-outline btn-sm">Ubah</Link>
+                            <button
+                                type="button"
+                                :disabled="isDeleteDisabled(user)"
+                                :title="getDeleteTooltip(user)"
+                                class="btn-sm rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                                :class="
+                                    isDeleteDisabled(user)
+                                        ? 'cursor-not-allowed border-neutral-200 text-neutral-300'
+                                        : 'border-red-200 text-red-600 hover:bg-red-50'
+                                "
+                                @click="deleteUser(user)"
+                            >
+                                Hapus
+                            </button>
+                        </div>
+                    </article>
+                </div>
+
                 <div class="card-base">
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-left">
                             <thead>
                                 <tr class="border-b border-neutral-100 bg-neutral-50">
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">No</th>
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Nama</th>
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Email</th>
-                                    <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Role</th>
+                                    <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Peran</th>
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">NIK</th>
                                     <th class="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">Aksi</th>
                                 </tr>
@@ -127,11 +184,11 @@
                                             </Link>
                                             <button
                                                 type="button"
-                                                :disabled="isCurrentUser(user)"
-                                                :title="isCurrentUser(user) ? 'Tidak dapat menghapus akun sendiri' : 'Hapus Pengguna'"
-                                                :aria-label="isCurrentUser(user) ? 'Tidak dapat menghapus akun sendiri' : 'Hapus pengguna'"
+                                                :disabled="isDeleteDisabled(user)"
+                                                :title="getDeleteTooltip(user)"
+                                                :aria-label="getDeleteTooltip(user)"
                                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
-                                                :class="isCurrentUser(user)
+                                                :class="isDeleteDisabled(user)
                                                     ? 'cursor-not-allowed text-neutral-300'
                                                     : 'text-red-600 hover:bg-red-50 hover:text-red-700'"
                                                 @click="deleteUser(user)"
@@ -181,6 +238,7 @@ interface UserItem {
     name: string;
     email: string | null;
     nik?: string | null;
+    pengajuans_count?: number;
     roles?: RoleSummary[];
 }
 
@@ -256,7 +314,7 @@ const maskNik = (nik?: string | null) => {
 };
 
 const getPrimaryRoleName = (user: UserItem) => {
-    return user.roles && user.roles.length > 0 ? user.roles[0].name : 'Tanpa Role';
+    return user.roles && user.roles.length > 0 ? user.roles[0].name : 'Tanpa Peran';
 };
 
 const getRoleBadgeClass = (user: UserItem) => {
@@ -268,6 +326,20 @@ const getRoleBadgeClass = (user: UserItem) => {
 
 const isCurrentUser = (user: UserItem) => {
     return currentUserId.value !== null && user.id === currentUserId.value;
+};
+
+const hasSubmissions = (user: UserItem) => {
+    return (user.pengajuans_count ?? 0) > 0;
+};
+
+const isDeleteDisabled = (user: UserItem) => {
+    return isCurrentUser(user) || hasSubmissions(user);
+};
+
+const getDeleteTooltip = (user: UserItem) => {
+    if (isCurrentUser(user)) return 'Tidak dapat menghapus akun sendiri';
+    if (hasSubmissions(user)) return 'Pengguna masih memiliki riwayat pengajuan surat';
+    return 'Hapus Pengguna';
 };
 
 const getFirstErrorMessage = (errors: Record<string, string | string[]>, fallback: string) => {
@@ -293,8 +365,8 @@ const resetSearch = () => {
 };
 
 const deleteUser = async (user: UserItem) => {
-    if (isCurrentUser(user)) {
-        toast.warning('Anda tidak dapat menghapus akun yang sedang digunakan.');
+    if (isDeleteDisabled(user)) {
+        toast.warning(getDeleteTooltip(user));
         return;
     }
 
@@ -310,9 +382,6 @@ const deleteUser = async (user: UserItem) => {
 
     router.delete(route('users.destroy', user.uuid), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Pengguna berhasil dihapus.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menghapus pengguna. Silakan coba lagi.'));
         },

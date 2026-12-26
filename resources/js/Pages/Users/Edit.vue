@@ -8,7 +8,7 @@
             </template>
 
             <template #description>
-                <p class="section-subtitle">Perbarui informasi akun, data identitas, atau role pengguna.</p>
+                <p class="section-subtitle">Perbarui informasi akun, data identitas, atau peran pengguna.</p>
             </template>
 
             <div class="mx-auto max-w-3xl">
@@ -42,7 +42,7 @@
 
                             <div class="mb-4">
                                 <label for="role" class="label-base">
-                                    Role <span class="ml-0.5 text-red-500">*</span>
+                                    Peran <span class="ml-0.5 text-red-500">*</span>
                                 </label>
                                 <select
                                     id="role"
@@ -52,7 +52,7 @@
                                     class="input-base mt-1"
                                     :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.role) }"
                                 >
-                                    <option value="" disabled>Pilih role pengguna</option>
+                                    <option value="" disabled>Pilih peran pengguna</option>
                                     <option v-for="role in roles" :key="role.id" :value="role.name">
                                         {{ role.name }}
                                     </option>
@@ -121,19 +121,29 @@
                                 type="date"
                                 v-model="form.tanggal_lahir"
                                 label="Tanggal Lahir"
+                                :max="todayIsoDate"
                                 :has-error="Boolean(form.errors.tanggal_lahir)"
                                 :error-message="form.errors.tanggal_lahir"
                             />
 
-                            <BaseInput
-                                id="agama"
-                                name="agama"
-                                v-model="form.agama"
-                                label="Agama"
-                                placeholder="Contoh: Islam"
-                                :has-error="Boolean(form.errors.agama)"
-                                :error-message="form.errors.agama"
-                            />
+                            <div class="mb-4">
+                                <label for="agama" class="label-base">Agama</label>
+                                <select
+                                    id="agama"
+                                    name="agama"
+                                    v-model="form.agama"
+                                    class="input-base mt-1"
+                                    :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.agama) }"
+                                >
+                                    <option value="">Pilih agama</option>
+                                    <option v-for="religion in availableReligionOptions" :key="religion" :value="religion">
+                                        {{ religion }}
+                                    </option>
+                                </select>
+                                <p v-if="form.errors.agama" class="mt-1 text-xs text-red-600">
+                                    {{ form.errors.agama }}
+                                </p>
+                            </div>
 
                             <BaseInput
                                 id="pekerjaan"
@@ -213,8 +223,9 @@ import BaseButton from '@/Components/ui/BaseButton.vue';
 import BaseInput from '@/Components/ui/BaseInput.vue';
 import { toast } from '@/composables/useToast';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { getTodayIsoDate, religionOptions } from '@/Pages/Pengajuan/presentation';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 
 interface RoleOption {
     id: number;
@@ -248,6 +259,11 @@ const user = computed(() => page.props.user);
 const roles = computed(() => page.props.roles ?? []);
 const passwordConfirmation = ref('');
 const passwordConfirmationError = ref('');
+const todayIsoDate = ref<string | undefined>(undefined);
+
+onMounted(() => {
+    todayIsoDate.value = getTodayIsoDate();
+});
 
 const normalizeDateInput = (value?: string | null) => {
     return value ? String(value).slice(0, 10) : '';
@@ -268,6 +284,13 @@ const form = useForm({
     pekerjaan: user.value?.pekerjaan ?? '',
 });
 
+const availableReligionOptions = computed(() => {
+    if (form.agama && !religionOptions.includes(form.agama)) {
+        return [...religionOptions, form.agama];
+    }
+    return religionOptions;
+});
+
 const isAdminRole = computed(() => form.role === 'admin');
 
 const getFirstErrorMessage = (errors: Record<string, string | string[]>, fallback: string) => {
@@ -283,16 +306,20 @@ const submit = () => {
     if (form.password && form.password !== passwordConfirmation.value) {
         passwordConfirmationError.value = 'Konfirmasi kata sandi tidak cocok.';
         toast.error('Konfirmasi kata sandi tidak cocok.');
+        nextTick(() => document.getElementById('password_confirmation')?.focus());
         return;
     }
 
     form.put(route('users.update', user.value.uuid), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Data pengguna berhasil diperbarui.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal memperbarui pengguna. Periksa kembali data Anda.'));
+            nextTick(() => {
+                const firstKey = Object.keys(errors)[0];
+                if (firstKey) {
+                    document.getElementById(firstKey)?.focus();
+                }
+            });
         },
     });
 };

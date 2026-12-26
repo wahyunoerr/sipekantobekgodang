@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UserRequest;
 use App\Models\User;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,13 +21,13 @@ class UserController extends Controller
         $this->authorize('viewAny', User::class);
 
         $search = $request->string('q')->trim()->value();
-        $query = User::query()->with('roles');
+        $query = User::query()->with('roles')->withCount('pengajuans');
 
         if ($search !== '') {
             $query->where(function ($builder) use ($search): void {
-                $builder->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('nik', 'like', "%{$search}%");
+                SqlLike::whereContains($builder, 'name', $search);
+                SqlLike::orWhereContains($builder, 'email', $search);
+                SqlLike::orWhereContains($builder, 'nik', $search);
             });
         }
 
@@ -128,23 +129,34 @@ class UserController extends Controller
     {
         $this->authorize('delete', $user);
 
-        $deleted = DB::transaction(function () use ($user): bool {
+        $failureReason = DB::transaction(function () use ($user): ?string {
             $lockedUser = User::query()
                 ->lockForUpdate()
                 ->findOrFail($user->getKey());
 
+            if ($lockedUser->hasRole('admin')) {
+                $adminCount = User::query()
+                    ->whereHas('roles', fn ($query) => $query->where('name', 'admin')->where('guard_name', 'web'))
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($adminCount <= 1) {
+                    return 'Admin terakhir tidak dapat dihapus.';
+                }
+            }
+
             if ($lockedUser->pengajuans()->exists()) {
-                return false;
+                return 'Pengguna yang memiliki arsip pengajuan tidak dapat dihapus.';
             }
 
             $lockedUser->delete();
 
-            return true;
+            return null;
         });
 
-        if (! $deleted) {
+        if ($failureReason !== null) {
             return back()->withErrors([
-                'user' => 'Pengguna yang memiliki arsip pengajuan tidak dapat dihapus.',
+                'user' => $failureReason,
             ]);
         }
 
@@ -167,7 +179,7 @@ class UserController extends Controller
 
     public function show(string $uuid): Response
     {
-        $user = User::query()->where('uuid', $uuid)->with('roles')->firstOrFail();
+        $user = User::query()->where('uuid', $uuid)->with('roles')->withCount('pengajuans')->firstOrFail();
         $this->authorize('view', $user);
 
         return Inertia::render('Users/Show', [

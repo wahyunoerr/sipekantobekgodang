@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Http\Requests\JenisSuratRequest;
 use App\Models\JenisForm;
 use App\Models\JenisSurat;
+use App\Models\PengajuanSurat;
 use App\Models\Persyaratan;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,13 +27,12 @@ class JenisSuratController extends Controller
 
         if ($search !== '') {
             $query->where(function ($builder) use ($search): void {
-                $builder->where('name', 'like', "%{$search}%")
-                    ->orWhereHas('form', function ($formQuery) use ($search): void {
-                        $formQuery->where('name', 'like', "%{$search}%");
-                    })
-                    ->orWhereHas('persyaratans', function ($requirementQuery) use ($search): void {
-                        $requirementQuery->where('name', 'like', "%{$search}%");
-                    });
+                SqlLike::whereContains($builder, 'name', $search);
+                $builder->orWhereHas('form', function ($formQuery) use ($search): void {
+                    SqlLike::whereContains($formQuery, 'name', $search);
+                })->orWhereHas('persyaratans', function ($requirementQuery) use ($search): void {
+                    SqlLike::whereContains($requirementQuery, 'name', $search);
+                });
             });
         }
 
@@ -105,8 +107,47 @@ class JenisSuratController extends Controller
     public function update(JenisSuratRequest $request, JenisSurat $letterType): RedirectResponse
     {
         DB::transaction(function () use ($request, $letterType): void {
-            $letterType->update($request->safe()->only(['name', 'form_id']));
-            $letterType->persyaratans()->sync($request->validated('persyaratan_ids', []));
+            $lockedLetterType = JenisSurat::query()->lockForUpdate()->findOrFail($letterType->getKey());
+
+            $newFormId = (int) $request->validated('form_id');
+            $newRequirementIds = collect($request->validated('persyaratan_ids', []))
+                ->map(fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+
+            $currentRequirementIds = $lockedLetterType->persyaratans()
+                ->pluck('persyaratans.id')
+                ->map(fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+
+            $hasActiveApplications = $lockedLetterType->pengajuans()
+                ->whereIn('status', PengajuanSurat::ACTIVE_STATUSES)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($hasActiveApplications) {
+                $errors = [];
+
+                if ($newFormId !== (int) $lockedLetterType->form_id) {
+                    $errors['form_id'] = 'Formulir tidak dapat diubah selama masih ada pengajuan aktif untuk jenis surat ini.';
+                }
+
+                if ($newRequirementIds !== $currentRequirementIds) {
+                    $errors['persyaratan_ids'] = 'Persyaratan wajib tidak dapat diubah selama masih ada pengajuan aktif untuk jenis surat ini.';
+                }
+
+                if ($errors !== []) {
+                    throw ValidationException::withMessages($errors);
+                }
+            }
+
+            $lockedLetterType->update($request->safe()->only(['name', 'form_id']));
+            $lockedLetterType->persyaratans()->sync($newRequirementIds);
         });
 
         return redirect()->route('jenis-surats.index')->with('success', 'Jenis Surat berhasil diperbarui.');

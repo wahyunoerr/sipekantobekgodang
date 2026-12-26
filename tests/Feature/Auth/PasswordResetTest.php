@@ -58,3 +58,25 @@ test('password can be reset with valid token', function () {
         return true;
     });
 });
+
+test('forgot password returns an identical generic message for registered and unregistered emails', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['email' => 'registered@example.test']);
+    $expectedMessage = 'Jika alamat email tersebut terdaftar, tautan pengaturan ulang kata sandi telah dikirimkan.';
+
+    $registeredResponse = $this->from('/forgot-password')
+        ->post('/forgot-password', ['email' => $user->email]);
+    $unregisteredResponse = $this->from('/forgot-password')
+        ->post('/forgot-password', ['email' => 'unknown@example.test']);
+
+    $registeredResponse
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHas('status', $expectedMessage);
+    $unregisteredResponse
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHas('status', $expectedMessage);
+
+    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertCount(1);
+});

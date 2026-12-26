@@ -1,10 +1,10 @@
 <template>
     <div>
-        <Head title="Tambah Role" />
+        <Head title="Tambah Peran" />
 
         <AuthenticatedLayout>
             <template #header>
-                <h1 class="section-title">Tambah Role</h1>
+                <h1 class="section-title">Tambah Peran</h1>
             </template>
 
             <template #description>
@@ -18,7 +18,7 @@
                             id="name"
                             name="name"
                             v-model="form.name"
-                            label="Nama Role"
+                            label="Nama Peran"
                             placeholder="Contoh: operator"
                             required
                             autofocus
@@ -36,7 +36,7 @@
                                 :is-loading="form.processing"
                                 :disabled="form.processing"
                             >
-                                Simpan Role
+                                Simpan Peran
                             </BaseButton>
                         </div>
                     </form>
@@ -68,11 +68,8 @@ const submit = () => {
 
     form.post(route('roles.store'), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Role berhasil ditambahkan.');
-        },
         onError: (errors) => {
-            toast.error(getFirstErrorMessage(errors, 'Gagal menambahkan role. Periksa kembali data Anda.'));
+            toast.error(getFirstErrorMessage(errors, 'Gagal menambahkan peran. Periksa kembali data Anda.'));
         },
     });
 };

@@ -215,3 +215,43 @@ test('account seeder rejects warga nik that matches an existing admin account', 
     expect(fn () => $this->seed(UserSeeder::class))
         ->toThrow(RuntimeException::class, 'Bootstrap warga NIK must not match an admin account.');
 });
+
+test('account seeder provisions admin only when all warga bootstrap credentials are empty', function () {
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => '',
+        'services.bootstrap_accounts.warga.nik' => '',
+        'services.bootstrap_accounts.warga.password' => '',
+    ]);
+
+    $this->seed(RoleSeeder::class);
+    $this->seed(UserSeeder::class);
+
+    $admin = User::where('email', 'admin@example.test')->firstOrFail();
+
+    expect(User::count())->toBe(1)
+        ->and($admin->hasRole('admin'))->toBeTrue()
+        ->and(Hash::check('admin-test-password', $admin->password))->toBeTrue();
+});
+
+test('account seeder rejects partially configured warga bootstrap credentials', function (array $wargaConfig) {
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => $wargaConfig['email'],
+        'services.bootstrap_accounts.warga.nik' => $wargaConfig['nik'],
+        'services.bootstrap_accounts.warga.password' => $wargaConfig['password'],
+    ]);
+
+    $this->seed(RoleSeeder::class);
+
+    expect(fn () => $this->seed(UserSeeder::class))
+        ->toThrow(RuntimeException::class, 'Bootstrap account credentials are not configured.');
+
+    $this->assertDatabaseCount('users', 0);
+})->with([
+    'email only' => [['email' => 'warga@example.test', 'nik' => '', 'password' => '']],
+    'nik only' => [['email' => '', 'nik' => '1471010101900055', 'password' => '']],
+    'password only' => [['email' => '', 'nik' => '', 'password' => 'warga-test-password']],
+]);

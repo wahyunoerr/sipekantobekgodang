@@ -20,6 +20,7 @@
                             v-model="form.name"
                             label="Nama Persyaratan"
                             placeholder="Masukkan nama persyaratan"
+                            maxlength="100"
                             required
                             autofocus
                             :has-error="Boolean(form.errors.name)"
@@ -82,9 +83,6 @@ const submit = () => {
 
     form.put(route('persyaratan.update', requirement.value.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Persyaratan berhasil diperbarui.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal memperbarui persyaratan. Periksa kembali data Anda.'));
         },

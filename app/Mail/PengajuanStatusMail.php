@@ -2,45 +2,50 @@
 
 namespace App\Mail;
 
-use App\Models\Notification;
 use App\Models\PengajuanSurat;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Queue\SerializesModels;
 
 class PengajuanStatusMail extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable;
 
     public function __construct(
-        public readonly Notification $notification,
-        public readonly PengajuanSurat $application,
-        public readonly ?string $newStatus = null,
+        public readonly string $recipientName,
+        public readonly int $applicationId,
+        public readonly string $jenisSuratName,
+        public readonly ?string $nomorSurat,
+        public readonly ?string $adminNote,
+        public readonly string $oldStatus,
+        public readonly string $newStatus,
     ) {
-        $this->onConnection('database');
-        $this->onQueue('notifications');
+        $defaultConnection = config('queue.default');
 
-        // Eager-load relations to prevent N+1 queries when sending queued email
-        $this->application->loadMissing(['user', 'jenisSurat']);
+        if ($defaultConnection === 'database') {
+            $this->onConnection('database');
+        }
+
+        if ($defaultConnection !== 'sync') {
+            $this->onQueue('notifications');
+        }
     }
 
     public function build(): static
     {
-        $statusLabels = [
-            'processing' => 'Diproses',
-            'approved' => 'Disetujui',
-            'rejected' => 'Ditolak',
-        ];
+        $oldStatusLabel = PengajuanSurat::STATUS_LABELS[$this->oldStatus] ?? $this->oldStatus;
+        $newStatusLabel = PengajuanSurat::STATUS_LABELS[$this->newStatus] ?? $this->newStatus;
 
-        $status = $this->newStatus ?? $this->application->status;
-        $label = $statusLabels[$status] ?? $status;
-
-        return $this->subject("Pengajuan Surat {$label}: {$this->application->jenisSurat?->name}")
+        return $this->subject("Pengajuan Surat {$newStatusLabel}: {$this->jenisSuratName}")
             ->markdown('emails.pengajuan-status', [
-                'notification' => $this->notification,
-                'pengajuan' => $this->application,
-                'statusLabel' => $label,
+                'recipientName' => $this->recipientName,
+                'applicationId' => $this->applicationId,
+                'jenisSuratName' => $this->jenisSuratName,
+                'nomorSurat' => $this->nomorSurat,
+                'adminNote' => $this->adminNote,
+                'oldStatusLabel' => $oldStatusLabel,
+                'statusLabel' => $newStatusLabel,
+                'detailUrl' => route('pengajuan.show', $this->applicationId),
             ]);
     }
 }

@@ -28,43 +28,10 @@ class UserSeeder extends Seeder
         $residentNik = is_array($rawResident) ? trim((string) ($rawResident['nik'] ?? '')) : '';
         $residentPassword = is_array($rawResident) ? ($rawResident['password'] ?? null) : null;
 
-        if (($residentEmail === '' && $residentNik === '')
-            || ! is_string($residentPassword) || trim($residentPassword) === '') {
-            throw new \RuntimeException('Bootstrap account credentials are not configured.');
-        }
-
-        if ($residentEmail !== '' && filter_var($residentEmail, FILTER_VALIDATE_EMAIL) === false) {
-            throw new \RuntimeException('Bootstrap account credentials are not configured.');
-        }
-
-        if ($residentNik !== '' && preg_match('/\A\d{16}\z/', $residentNik) !== 1) {
-            throw new \RuntimeException('Bootstrap warga NIK must be 16 digits.');
-        }
-
-        if ($residentNik !== '') {
-            $existingUserWithNik = User::query()->where('nik', $residentNik)->first();
-            if ($existingUserWithNik !== null && $existingUserWithNik->hasRole('admin')) {
-                throw new \RuntimeException('Bootstrap warga NIK must not match an admin account.');
-            }
-        }
+        $hasResidentPassword = $residentPassword !== null && $residentPassword !== '';
+        $shouldSeedResident = $residentEmail !== '' || $residentNik !== '' || $hasResidentPassword;
 
         $normalizedAdminEmail = mb_strtolower($adminEmail);
-        $normalizedResidentEmail = $residentEmail !== '' ? mb_strtolower($residentEmail) : null;
-
-        if ($normalizedResidentEmail !== null && $normalizedAdminEmail === $normalizedResidentEmail) {
-            throw new \RuntimeException('Bootstrap account emails must be different.');
-        }
-
-        if ($normalizedResidentEmail !== null) {
-            $configuredEmails = User::query()
-                ->whereIn('email', [$normalizedAdminEmail, $normalizedResidentEmail])
-                ->pluck('email')
-                ->map(fn (string $email): string => mb_strtolower($email));
-
-            if ($configuredEmails->count() !== $configuredEmails->unique()->count()) {
-                throw new \RuntimeException('Bootstrap account emails must be different.');
-            }
-        }
 
         $accounts = [
             'admin' => [
@@ -75,7 +42,47 @@ class UserSeeder extends Seeder
                     'email_verified_at' => now(),
                 ],
             ],
-            'warga' => [
+        ];
+
+        if ($shouldSeedResident) {
+            if (($residentEmail === '' && $residentNik === '')
+                || ! is_string($residentPassword) || trim($residentPassword) === '') {
+                throw new \RuntimeException('Bootstrap account credentials are not configured.');
+            }
+
+            if ($residentEmail !== '' && filter_var($residentEmail, FILTER_VALIDATE_EMAIL) === false) {
+                throw new \RuntimeException('Bootstrap account credentials are not configured.');
+            }
+
+            if ($residentNik !== '' && preg_match('/\A\d{16}\z/', $residentNik) !== 1) {
+                throw new \RuntimeException('Bootstrap warga NIK must be 16 digits.');
+            }
+
+            if ($residentNik !== '') {
+                $existingUserWithNik = User::query()->where('nik', $residentNik)->first();
+                if ($existingUserWithNik !== null && $existingUserWithNik->hasRole('admin')) {
+                    throw new \RuntimeException('Bootstrap warga NIK must not match an admin account.');
+                }
+            }
+
+            $normalizedResidentEmail = $residentEmail !== '' ? mb_strtolower($residentEmail) : null;
+
+            if ($normalizedResidentEmail !== null && $normalizedAdminEmail === $normalizedResidentEmail) {
+                throw new \RuntimeException('Bootstrap account emails must be different.');
+            }
+
+            if ($normalizedResidentEmail !== null) {
+                $configuredEmails = User::query()
+                    ->whereIn('email', [$normalizedAdminEmail, $normalizedResidentEmail])
+                    ->pluck('email')
+                    ->map(fn (string $email): string => mb_strtolower($email));
+
+                if ($configuredEmails->count() !== $configuredEmails->unique()->count()) {
+                    throw new \RuntimeException('Bootstrap account emails must be different.');
+                }
+            }
+
+            $accounts['warga'] = [
                 'lookup' => $normalizedResidentEmail !== null
                     ? ['email' => $normalizedResidentEmail]
                     : ['nik' => $residentNik],
@@ -85,8 +92,8 @@ class UserSeeder extends Seeder
                     'email_verified_at' => $normalizedResidentEmail !== null ? now() : null,
                     'nik' => $residentNik !== '' ? $residentNik : null,
                 ], fn (mixed $value): bool => $value !== null),
-            ],
-        ];
+            ];
+        }
 
         DB::transaction(function () use ($accounts): void {
             foreach ($accounts as $role => $accountData) {
@@ -99,8 +106,8 @@ class UserSeeder extends Seeder
                     if ($user->wasRecentlyCreated) {
                         $user->assignRole($role);
                     }
-                } catch (\Throwable $exception) {
-                    throw new \RuntimeException('Bootstrap account provisioning failed.', previous: $exception);
+                } catch (\Throwable) {
+                    throw new \RuntimeException('Bootstrap account provisioning failed.');
                 }
             }
         });

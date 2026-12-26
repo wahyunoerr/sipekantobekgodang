@@ -4,7 +4,13 @@ import { computed, ref, watch } from "vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import Pagination from "@/Components/Pagination.vue";
 import BaseButton from "@/Components/ui/BaseButton.vue";
-import { formatSubmissionDate, statusPresentation, type Submission } from "./presentation";
+import BaseModal from "@/Components/ui/BaseModal.vue";
+import {
+    formatSubmissionDate,
+    statusLabels,
+    statusPresentation,
+    type Submission,
+} from "./presentation";
 
 interface PaginationLink {
     url: string | null;
@@ -30,8 +36,15 @@ interface StatusCounts {
     all?: number;
     submitted?: number;
     processing?: number;
+    revision?: number;
     approved?: number;
     rejected?: number;
+}
+
+interface PendingStatusChange {
+    application: Submission;
+    nextStatus: string;
+    note: string;
 }
 
 const page = usePage();
@@ -58,6 +71,21 @@ const statusCounts = computed<StatusCounts>(() => {
 
 const selectedStatus = ref(filters.value.status || "active");
 const searchQuery = ref(filters.value.q ?? "");
+const currentStatusFilter = computed(() => filters.value.status || "active");
+const hasActiveFilter = computed(() => {
+    return (
+        selectedStatus.value !== "active"
+        || Boolean(searchQuery.value.trim())
+        || Boolean(filters.value.status && filters.value.status !== "active")
+        || Boolean(filters.value.q?.trim())
+    );
+});
+const exportCsvUrl = computed(() => {
+    return route("admin.pengajuan.export", {
+        status: currentStatusFilter.value,
+        q: filters.value.q?.trim() || undefined,
+    });
+});
 
 watch(
     () => filters.value,
@@ -72,16 +100,62 @@ const statusMap = ref<Record<number, string>>({});
 const notesMap = ref<Record<number, string>>({});
 const rowErrors = ref<Record<number, string>>({});
 const savingId = ref<number | null>(null);
+const pendingChange = ref<PendingStatusChange | null>(null);
+const dirtyRowIds = new Set<number>();
+const rowBaselineStatus = new Map<number, string>();
+
+const getStatusOptions = (status: string) => {
+    if (status === "revision") {
+        return [
+            { value: "processing", label: "Lanjutkan Diproses" },
+            { value: "rejected", label: "Ditolak" },
+        ];
+    }
+
+    return [
+        { value: "revision", label: "Perlu Revisi" },
+        { value: "approved", label: "Disetujui" },
+        { value: "rejected", label: "Ditolak" },
+    ];
+};
+
+const getDefaultNextStatus = (status: string): string => {
+    return status === "revision" ? "processing" : "approved";
+};
+
+const markRowDirty = (applicationId: number) => {
+    dirtyRowIds.add(applicationId);
+};
 
 watch(
     () => applications.value.data,
     (items) => {
         const nextStatusMap: Record<number, string> = {};
         const nextNotesMap: Record<number, string> = {};
+        const activeIds = new Set<number>();
 
         for (const item of items) {
-            nextStatusMap[item.id] = item.status === "submitted" ? "processing" : "approved";
-            nextNotesMap[item.id] = item.catatan_admin ?? "";
+            activeIds.add(item.id);
+            const previousStatus = rowBaselineStatus.get(item.id);
+            const statusChanged = previousStatus !== undefined && previousStatus !== item.status;
+
+            if (dirtyRowIds.has(item.id) && !statusChanged && Object.prototype.hasOwnProperty.call(statusMap.value, item.id)) {
+                nextStatusMap[item.id] = statusMap.value[item.id];
+                nextNotesMap[item.id] = notesMap.value[item.id] ?? "";
+            } else {
+                dirtyRowIds.delete(item.id);
+                nextStatusMap[item.id] = getDefaultNextStatus(item.status);
+                nextNotesMap[item.id] = item.status === "submitted" ? "" : (item.catatan_admin ?? "");
+            }
+
+            rowBaselineStatus.set(item.id, item.status);
+        }
+
+        for (const trackedId of Array.from(rowBaselineStatus.keys())) {
+            if (!activeIds.has(trackedId)) {
+                rowBaselineStatus.delete(trackedId);
+                dirtyRowIds.delete(trackedId);
+            }
         }
 
         statusMap.value = nextStatusMap;
@@ -95,23 +169,25 @@ const statusTabs = computed(() => [
     { value: "all", label: "Semua", count: statusCounts.value.all },
     { value: "submitted", label: "Dikirim", count: statusCounts.value.submitted },
     { value: "processing", label: "Diproses", count: statusCounts.value.processing },
+    { value: "revision", label: "Perlu Revisi", count: statusCounts.value.revision },
     { value: "approved", label: "Disetujui", count: statusCounts.value.approved },
     { value: "rejected", label: "Ditolak", count: statusCounts.value.rejected },
 ]);
 
 const isActionable = (application: Submission): boolean => {
-    return application.status === "submitted" || application.status === "processing";
+    return ["submitted", "processing", "revision"].includes(application.status);
 };
 
-const getStatusOptions = (application: Submission) => {
-    if (application.status === "submitted") {
-        return [{ value: "processing", label: "Mulai diproses" }];
-    }
+const hasInlineDecisionForm = (application: Submission): boolean => {
+    return application.status === "processing" || application.status === "revision";
+};
 
-    return [
-        { value: "approved", label: "Setujui" },
-        { value: "rejected", label: "Tolak" },
-    ];
+const getApplicantName = (application: Submission): string => {
+    return application.user?.name || application.data_pemohon?.nama || "Pemohon tidak tersedia";
+};
+
+const getApplicantNik = (application: Submission): string => {
+    return application.user?.nik || application.data_pemohon?.nik || "-";
 };
 
 const applyFilters = () => {
@@ -138,38 +214,74 @@ const submitSearch = () => {
     applyFilters();
 };
 
-const clearSearch = () => {
+const resetFilters = () => {
+    selectedStatus.value = "active";
     searchQuery.value = "";
     applyFilters();
 };
 
-const updateApplicationStatus = (application: Submission) => {
-    if (savingId.value !== null || !isActionable(application)) {
+const requestStartProcessing = (application: Submission) => {
+    if (savingId.value !== null) {
+        return;
+    }
+
+    rowErrors.value[application.id] = "";
+    pendingChange.value = {
+        application,
+        nextStatus: "processing",
+        note: "",
+    };
+};
+
+const requestStatusUpdate = (application: Submission) => {
+    if (savingId.value !== null || !hasInlineDecisionForm(application)) {
         return;
     }
 
     const nextStatus = statusMap.value[application.id];
     const nextNote = (notesMap.value[application.id] ?? "").trim();
 
-    if (nextStatus === "rejected" && !nextNote) {
-        rowErrors.value[application.id] = "Alasan penolakan wajib diisi.";
+    if ((nextStatus === "rejected" || nextStatus === "revision") && !nextNote) {
+        rowErrors.value[application.id] =
+            nextStatus === "rejected"
+                ? "Alasan penolakan wajib diisi."
+                : "Catatan revisi wajib diisi.";
         return;
     }
 
     rowErrors.value[application.id] = "";
+    pendingChange.value = {
+        application,
+        nextStatus,
+        note: nextNote,
+    };
+};
+
+const confirmPendingStatusChange = () => {
+    if (!pendingChange.value || savingId.value !== null) {
+        return;
+    }
+
+    const { application, nextStatus, note } = pendingChange.value;
+    pendingChange.value = null;
     savingId.value = application.id;
 
     router.patch(
         route("admin.pengajuan.status", application.id),
         {
             status: nextStatus,
-            catatan_admin: nextNote || null,
+            catatan_admin: note || null,
         },
         {
             preserveScroll: true,
+            onSuccess: () => {
+                dirtyRowIds.delete(application.id);
+                rowErrors.value[application.id] = "";
+            },
             onError: (responseErrors) => {
                 rowErrors.value[application.id] =
-                    Object.values(responseErrors)[0] ?? "Gagal memperbarui status pengajuan.";
+                    Object.values(responseErrors).flat().join(" ") ||
+                    "Gagal memperbarui status pengajuan.";
             },
             onFinish: () => {
                 savingId.value = null;
@@ -194,7 +306,7 @@ const updateApplicationStatus = (application: Submission) => {
             </template>
 
             <div class="space-y-5">
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                     <div class="flex flex-wrap gap-2" role="tablist" aria-label="Filter status antrean">
                         <button
                             v-for="tab in statusTabs"
@@ -225,30 +337,38 @@ const updateApplicationStatus = (application: Submission) => {
                         </button>
                     </div>
 
-                    <form class="flex w-full gap-2 lg:w-auto" @submit.prevent="submitSearch">
-                        <div class="relative flex-1 lg:w-72">
-                            <input
-                                v-model="searchQuery"
-                                type="search"
-                                class="input-base py-2 pr-8 text-sm"
-                                placeholder="Cari nama, nomor surat, jenis..."
-                                aria-label="Cari pengajuan"
-                            />
-                        </div>
-                        <BaseButton type="submit" size="sm" variant="secondary">Cari</BaseButton>
-                        <BaseButton
-                            v-if="searchQuery"
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            @click="clearSearch"
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center xl:w-auto">
+                        <form class="flex w-full gap-2 xl:w-auto" @submit.prevent="submitSearch">
+                            <div class="relative flex-1 xl:w-72">
+                                <input
+                                    v-model="searchQuery"
+                                    type="search"
+                                    class="input-base py-2 pr-8 text-sm"
+                                    placeholder="Cari nama, NIK, nomor surat..."
+                                    aria-label="Cari pengajuan"
+                                />
+                            </div>
+                            <BaseButton type="submit" size="sm" variant="secondary">Cari</BaseButton>
+                            <BaseButton
+                                v-if="hasActiveFilter"
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                @click="resetFilters"
+                            >
+                                Reset
+                            </BaseButton>
+                        </form>
+                        <a
+                            :href="exportCsvUrl"
+                            class="btn-outline btn-sm shrink-0 text-center"
                         >
-                            Reset
-                        </BaseButton>
-                    </form>
+                            Ekspor CSV
+                        </a>
+                    </div>
                 </div>
 
-                <div class="space-y-3 sm:hidden">
+                <div class="space-y-3 lg:hidden">
                     <article
                         v-for="application in applications.data"
                         :key="application.id"
@@ -256,8 +376,9 @@ const updateApplicationStatus = (application: Submission) => {
                     >
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <p class="font-bold text-neutral-900">{{ application.user?.name }}</p>
-                                <p class="mt-0.5 text-sm text-neutral-600">{{ application.jenis_surat?.name }}</p>
+                                <p class="font-bold text-neutral-900">{{ getApplicantName(application) }}</p>
+                                <p class="mt-0.5 font-mono text-xs text-neutral-500">NIK: {{ getApplicantNik(application) }}</p>
+                                <p class="mt-1 text-sm text-neutral-600">{{ application.jenis_surat?.name }}</p>
                             </div>
                             <span
                                 class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
@@ -295,29 +416,7 @@ const updateApplicationStatus = (application: Submission) => {
                             {{ isActionable(application) ? "Tinjau dan koreksi →" : "Lihat detail →" }}
                         </Link>
 
-                        <template v-if="isActionable(application)">
-                            <select
-                                v-model="statusMap[application.id]"
-                                aria-label="Pilih tindak lanjut status pengajuan"
-                                class="input-base mt-4 py-2 text-sm"
-                                :disabled="savingId === application.id"
-                            >
-                                <option
-                                    v-for="option in getStatusOptions(application)"
-                                    :key="option.value"
-                                    :value="option.value"
-                                >
-                                    {{ option.label }}
-                                </option>
-                            </select>
-                            <textarea
-                                v-if="statusMap[application.id] === 'rejected'"
-                                v-model="notesMap[application.id]"
-                                class="input-base mt-3 text-sm"
-                                rows="3"
-                                :disabled="savingId === application.id"
-                                placeholder="Alasan penolakan (wajib diisi)"
-                            />
+                        <template v-if="application.status === 'submitted'">
                             <p v-if="rowErrors[application.id]" role="alert" class="mt-2 text-sm text-red-600">
                                 {{ rowErrors[application.id] }}
                             </p>
@@ -327,7 +426,52 @@ const updateApplicationStatus = (application: Submission) => {
                                 additional-class="mt-3 w-full"
                                 :is-loading="savingId === application.id"
                                 :disabled="savingId !== null"
-                                @click="updateApplicationStatus(application)"
+                                @click="requestStartProcessing(application)"
+                            >
+                                {{ savingId === application.id ? "Memproses..." : "Mulai Diproses" }}
+                            </BaseButton>
+                        </template>
+
+                        <template v-else-if="hasInlineDecisionForm(application)">
+                            <select
+                                v-model="statusMap[application.id]"
+                                aria-label="Pilih tindak lanjut status pengajuan"
+                                class="input-base mt-4 py-2 text-sm"
+                                :disabled="savingId === application.id"
+                                @change="markRowDirty(application.id)"
+                            >
+                                <option
+                                    v-for="option in getStatusOptions(application.status)"
+                                    :key="option.value"
+                                    :value="option.value"
+                                >
+                                    {{ option.label }}
+                                </option>
+                            </select>
+                            <textarea
+                                v-model="notesMap[application.id]"
+                                :aria-label="`Catatan admin untuk ${getApplicantName(application)}`"
+                                class="input-base mt-3 text-sm"
+                                rows="2"
+                                :disabled="savingId === application.id"
+                                :placeholder="
+                                    statusMap[application.id] === 'approved' || statusMap[application.id] === 'processing'
+                                        ? 'Catatan admin (opsional)'
+                                        : 'Catatan alasan wajib diisi'
+                                "
+                                @input="markRowDirty(application.id)"
+                            />
+                            <p v-if="rowErrors[application.id]" role="alert" class="mt-2 text-sm text-red-600">
+                                {{ rowErrors[application.id] }}
+                            </p>
+                            <BaseButton
+                                type="button"
+                                size="sm"
+                                :variant="statusMap[application.id] === 'rejected' ? 'danger' : 'primary'"
+                                additional-class="mt-3 w-full"
+                                :is-loading="savingId === application.id"
+                                :disabled="savingId !== null"
+                                @click="requestStatusUpdate(application)"
                             >
                                 {{ savingId === application.id ? "Menyimpan..." : "Simpan status" }}
                             </BaseButton>
@@ -342,7 +486,7 @@ const updateApplicationStatus = (application: Submission) => {
                     </div>
                 </div>
 
-                <div class="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm sm:block">
+                <div class="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm lg:block">
                     <table class="min-w-full divide-y divide-neutral-200">
                         <thead class="bg-neutral-50 text-left text-xs font-semibold uppercase tracking-wider text-neutral-500">
                             <tr>
@@ -355,7 +499,10 @@ const updateApplicationStatus = (application: Submission) => {
                         <tbody class="divide-y divide-neutral-100">
                             <tr v-for="application in applications.data" :key="application.id" class="hover:bg-neutral-50/70">
                                 <td class="px-5 py-4 align-top">
-                                    <p class="font-semibold text-neutral-900">{{ application.user?.name }}</p>
+                                    <p class="font-semibold text-neutral-900">{{ getApplicantName(application) }}</p>
+                                    <p class="mt-0.5 font-mono text-xs text-neutral-500">
+                                        NIK: {{ getApplicantNik(application) }}
+                                    </p>
                                     <p
                                         v-if="application.nomor_surat"
                                         class="mt-1 inline-block rounded bg-neutral-100 px-2 py-0.5 font-mono text-xs text-neutral-700"
@@ -380,15 +527,24 @@ const updateApplicationStatus = (application: Submission) => {
                                         {{ statusPresentation[application.status]?.label || application.status }}
                                     </span>
 
-                                    <template v-if="isActionable(application)">
+                                    <p
+                                        v-if="application.status === 'submitted' && rowErrors[application.id]"
+                                        role="alert"
+                                        class="mt-2 max-w-xs text-xs text-red-600"
+                                    >
+                                        {{ rowErrors[application.id] }}
+                                    </p>
+
+                                    <template v-else-if="hasInlineDecisionForm(application)">
                                         <select
                                             v-model="statusMap[application.id]"
                                             aria-label="Pilih tindak lanjut status pengajuan"
                                             class="input-base mt-2.5 max-w-[220px] py-2 text-sm"
                                             :disabled="savingId === application.id"
+                                            @change="markRowDirty(application.id)"
                                         >
                                             <option
-                                                v-for="option in getStatusOptions(application)"
+                                                v-for="option in getStatusOptions(application.status)"
                                                 :key="option.value"
                                                 :value="option.value"
                                             >
@@ -396,19 +552,24 @@ const updateApplicationStatus = (application: Submission) => {
                                             </option>
                                         </select>
                                         <textarea
-                                            v-if="statusMap[application.id] === 'rejected'"
                                             v-model="notesMap[application.id]"
+                                            :aria-label="`Catatan admin untuk ${getApplicantName(application)}`"
                                             class="input-base mt-2 max-w-xs text-sm"
                                             rows="2"
                                             :disabled="savingId === application.id"
-                                            placeholder="Alasan penolakan (wajib diisi)"
+                                            :placeholder="
+                                                statusMap[application.id] === 'approved' || statusMap[application.id] === 'processing'
+                                                    ? 'Catatan admin (opsional)'
+                                                    : 'Catatan alasan wajib diisi'
+                                            "
+                                            @input="markRowDirty(application.id)"
                                         />
                                         <p v-if="rowErrors[application.id]" role="alert" class="mt-2 text-xs text-red-600">
                                             {{ rowErrors[application.id] }}
                                         </p>
                                     </template>
                                     <p
-                                        v-else-if="application.catatan_admin"
+                                        v-else-if="!isActionable(application) && application.catatan_admin"
                                         class="mt-2 max-w-xs text-xs text-neutral-600"
                                     >
                                         <span class="font-semibold">Catatan:</span> {{ application.catatan_admin }}
@@ -420,15 +581,26 @@ const updateApplicationStatus = (application: Submission) => {
                                             :href="route('pengajuan.show', application.id)"
                                             class="text-sm font-semibold text-primary-600 hover:text-primary-700"
                                         >
-                                            Tinjau
+                                            {{ isActionable(application) ? "Tinjau" : "Lihat detail" }}
                                         </Link>
                                         <BaseButton
-                                            v-if="isActionable(application)"
+                                            v-if="application.status === 'submitted'"
                                             type="button"
                                             size="sm"
                                             :is-loading="savingId === application.id"
                                             :disabled="savingId !== null"
-                                            @click="updateApplicationStatus(application)"
+                                            @click="requestStartProcessing(application)"
+                                        >
+                                            {{ savingId === application.id ? "Memproses..." : "Mulai Diproses" }}
+                                        </BaseButton>
+                                        <BaseButton
+                                            v-else-if="hasInlineDecisionForm(application)"
+                                            type="button"
+                                            size="sm"
+                                            :variant="statusMap[application.id] === 'rejected' ? 'danger' : 'primary'"
+                                            :is-loading="savingId === application.id"
+                                            :disabled="savingId !== null"
+                                            @click="requestStatusUpdate(application)"
                                         >
                                             {{ savingId === application.id ? "Menyimpan..." : "Simpan" }}
                                         </BaseButton>
@@ -448,6 +620,47 @@ const updateApplicationStatus = (application: Submission) => {
                     <Pagination :links="applications.links" />
                 </div>
             </div>
+
+            <BaseModal
+                :show="Boolean(pendingChange)"
+                max-width="md"
+                @close="pendingChange = null"
+            >
+                <template #header>
+                    <h2 class="text-lg font-semibold text-neutral-900">
+                        Konfirmasi perubahan status: {{ statusLabels[pendingChange?.nextStatus || ""] || pendingChange?.nextStatus }}
+                    </h2>
+                </template>
+                <div v-if="pendingChange" class="space-y-3 text-sm leading-6 text-neutral-600">
+                    <p>
+                        Pengajuan <strong>{{ pendingChange.application.jenis_surat?.name }}</strong> atas nama
+                        <strong>{{ getApplicantName(pendingChange.application) }}</strong> akan diubah menjadi
+                        <strong>{{ statusLabels[pendingChange.nextStatus] || pendingChange.nextStatus }}</strong>.
+                    </p>
+                    <p
+                        v-if="pendingChange.nextStatus === 'approved' || pendingChange.nextStatus === 'rejected'"
+                        class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+                    >
+                        Keputusan ini bersifat final dan tidak dapat dikembalikan ke antrean proses.
+                    </p>
+                    <p v-if="pendingChange.note" class="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-700">
+                        <strong>Catatan:</strong> {{ pendingChange.note }}
+                    </p>
+                </div>
+                <template #footer>
+                    <BaseButton type="button" variant="secondary" @click="pendingChange = null">
+                        Batal
+                    </BaseButton>
+                    <BaseButton
+                        type="button"
+                        :variant="pendingChange?.nextStatus === 'rejected' ? 'danger' : 'primary'"
+                        :is-loading="savingId !== null"
+                        @click="confirmPendingStatusChange"
+                    >
+                        Ya, Simpan
+                    </BaseButton>
+                </template>
+            </BaseModal>
         </AuthenticatedLayout>
     </div>
 </template>

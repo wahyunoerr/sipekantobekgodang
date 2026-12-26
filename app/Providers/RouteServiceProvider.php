@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\PengajuanSurat;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
@@ -19,6 +20,18 @@ class RouteServiceProvider extends ServiceProvider
      * @var string
      */
     public const HOME = '/dashboard';
+
+    /**
+     * Resolve the default post-authentication home path for the given user.
+     */
+    public static function homeFor(?User $user): string
+    {
+        if ($user === null) {
+            return '/';
+        }
+
+        return route($user->homeRouteName(), absolute: false);
+    }
 
     /**
      * Define your route model bindings, pattern filters, and other route configuration.

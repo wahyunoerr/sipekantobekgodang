@@ -1,5 +1,5 @@
 <template>
-    <header class="fixed left-0 right-0 top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:left-64">
+    <header class="print:hidden fixed left-0 right-0 top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:left-64">
         <div class="mx-auto flex h-16 items-center justify-between px-3 sm:px-6 lg:px-8">
             <div class="flex items-center gap-2">
                 <button
@@ -39,14 +39,15 @@
 
                     <div
                         v-if="isNotificationMenuOpen"
-                        class="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out]"
+                        class="fixed inset-x-3 top-16 z-50 rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80"
                     >
                         <div class="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
                             <h3 class="text-sm font-semibold text-neutral-900">Notifikasi</h3>
                             <button
                                 v-if="unreadCount > 0"
                                 type="button"
-                                class="text-xs font-medium text-primary-600 hover:text-primary-700"
+                                :disabled="isMarkingAll"
+                                class="text-xs font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50"
                                 @click="markAllAsRead"
                             >
                                 Tandai semua dibaca
@@ -83,7 +84,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                             </svg>
                                             <svg
-                                                v-else-if="notification.type === 'pengajuan_submitted'"
+                                                v-else-if="notification.type === 'pengajuan_submitted' || notification.type === 'pengajuan_submitted_admin'"
                                                 class="h-4 w-4"
                                                 fill="none"
                                                 stroke="currentColor"
@@ -91,6 +92,26 @@
                                                 aria-hidden="true"
                                             >
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                            </svg>
+                                            <svg
+                                                v-else-if="notification.type === 'pengajuan_data_corrected'"
+                                                class="h-4 w-4"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                                aria-hidden="true"
+                                            >
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z" />
+                                            </svg>
+                                            <svg
+                                                v-else-if="notification.type === 'pengajuan_result_uploaded'"
+                                                class="h-4 w-4"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                                aria-hidden="true"
+                                            >
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                                             </svg>
                                             <svg
                                                 v-else
@@ -152,23 +173,23 @@
 
                     <div
                         v-if="isUserMenuOpen"
-                        class="absolute right-0 z-50 mt-2 w-52 rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out]"
+                        class="absolute right-0 z-50 mt-2 w-52 max-w-[calc(100vw-1.5rem)] rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out]"
                     >
                         <div class="border-b border-neutral-100 px-4 py-2.5">
                             <p class="truncate text-sm font-medium text-neutral-900">{{ userName }}</p>
                             <p class="truncate text-xs text-neutral-500">{{ userEmail }}</p>
                         </div>
                         <div class="py-1">
-                            <button
-                                type="button"
+                            <Link
+                                :href="route('profile.edit')"
                                 class="flex w-full items-center gap-3 px-4 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-primary-600 focus:bg-neutral-50 focus:text-primary-600 focus:outline-none"
-                                @click="goToProfile"
+                                @click="isUserMenuOpen = false"
                             >
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                 </svg>
                                 Profil
-                            </button>
+                            </Link>
                             <Link
                                 :href="route('logout')"
                                 method="post"
@@ -192,16 +213,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Link, router, usePage } from "@inertiajs/vue3";
-
-interface NotificationItem {
-    id: number;
-    type: string;
-    title?: string | null;
-    message?: string | null;
-    data: Record<string, unknown>;
-    read_at: string | null;
-    created_at: string;
-}
+import {
+    formatRelativeDate,
+    getNotificationIconClass,
+    getNotificationMessage,
+    getNotificationTitle,
+    getNotificationUrl,
+    type NotificationItem,
+} from "@/utils/notifications";
 
 interface AuthUser {
     name: string;
@@ -218,17 +237,10 @@ const page = usePage<{
     };
 }>();
 
-const statusLabels: Record<string, string> = {
-    draft: "Draf",
-    submitted: "Dikirim",
-    processing: "Diproses",
-    approved: "Disetujui",
-    rejected: "Ditolak",
-};
-
 const headerActionsRef = ref<HTMLElement | null>(null);
 const isUserMenuOpen = ref(false);
 const isNotificationMenuOpen = ref(false);
+const isMarkingAll = ref(false);
 
 const currentUser = computed(() => page.props.auth?.user ?? null);
 const userName = computed(() => currentUser.value?.name ?? "Pengguna");
@@ -254,20 +266,6 @@ const toggleNotificationMenu = () => {
     }
 };
 
-const goToProfile = () => {
-    isUserMenuOpen.value = false;
-    router.get(route("profile.edit"));
-};
-
-const getNotificationUrl = (notification: NotificationItem): string | null => {
-    const applicationId = notification.data?.pengajuan_id;
-    if (applicationId) {
-        return route("pengajuan.show", applicationId as number | string);
-    }
-
-    return null;
-};
-
 const handleNotificationClick = (notification: NotificationItem) => {
     const targetUrl = getNotificationUrl(notification);
     isNotificationMenuOpen.value = false;
@@ -275,10 +273,15 @@ const handleNotificationClick = (notification: NotificationItem) => {
     if (!notification.read_at) {
         router.post(
             route("notifications.mark-read", notification.id),
-            {},
+            { silent: true },
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    if (targetUrl) {
+                        router.visit(targetUrl);
+                    }
+                },
+                onError: () => {
                     if (targetUrl) {
                         router.visit(targetUrl);
                     }
@@ -294,91 +297,22 @@ const handleNotificationClick = (notification: NotificationItem) => {
 };
 
 const markAllAsRead = () => {
+    if (isMarkingAll.value) {
+        return;
+    }
+
+    isMarkingAll.value = true;
     isNotificationMenuOpen.value = false;
     router.post(
         route("notifications.mark-all-read"),
         {},
         {
             preserveScroll: true,
+            onFinish: () => {
+                isMarkingAll.value = false;
+            },
         },
     );
-};
-
-const getNotificationIconClass = (type: string): string => {
-    switch (type) {
-        case "pengajuan_status_changed":
-            return "bg-primary-100 text-primary-600";
-        case "pengajuan_submitted":
-            return "bg-emerald-100 text-emerald-600";
-        case "pengajuan_data_corrected":
-            return "bg-amber-100 text-amber-700";
-        default:
-            return "bg-neutral-100 text-neutral-600";
-    }
-};
-
-const getNotificationTitle = (notification: NotificationItem): string => {
-    if (notification.title) {
-        return notification.title;
-    }
-
-    if (notification.type === "pengajuan_status_changed") {
-        const rawStatus = String(notification.data?.new_status ?? "");
-        const statusLabel = statusLabels[rawStatus] ?? rawStatus;
-        const letterTypeName = String(notification.data?.jenis_surat ?? "surat");
-        return `Pengajuan ${letterTypeName} ${statusLabel}`.trim();
-    }
-
-    return "Notifikasi baru";
-};
-
-const getNotificationMessage = (notification: NotificationItem): string => {
-    if (notification.message) {
-        return notification.message;
-    }
-
-    if (notification.type === "pengajuan_status_changed") {
-        const adminNote = notification.data?.catatan_admin;
-        if (adminNote) {
-            return `Catatan: ${String(adminNote)}`;
-        }
-
-        const oldStatusRaw = String(notification.data?.old_status ?? "");
-        const newStatusRaw = String(notification.data?.new_status ?? "");
-        const oldStatusLabel = statusLabels[oldStatusRaw] ?? oldStatusRaw;
-        const newStatusLabel = statusLabels[newStatusRaw] ?? newStatusRaw;
-        return `Status berubah dari ${oldStatusLabel} ke ${newStatusLabel}`;
-    }
-
-    if (typeof notification.data?.message === "string" && notification.data.message) {
-        return notification.data.message;
-    }
-
-    return "Anda memiliki notifikasi baru";
-};
-
-const formatRelativeDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    if (Number.isNaN(date.getTime())) {
-        return "";
-    }
-
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMinutes = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMinutes < 1) return "Baru saja";
-    if (diffMinutes < 60) return `${diffMinutes} menit yang lalu`;
-    if (diffHours < 24) return `${diffHours} jam yang lalu`;
-    if (diffDays < 7) return `${diffDays} hari yang lalu`;
-
-    return date.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    });
 };
 
 const handleClickOutside = (event: MouseEvent) => {

@@ -73,6 +73,9 @@
                             </div>
                             <p v-else class="mt-1 text-sm text-neutral-500">
                                 Belum ada data persyaratan yang tersedia.
+                                <Link :href="route('persyaratan.create')" class="font-semibold text-primary-600 underline hover:text-primary-700">
+                                    Tambah persyaratan →
+                                </Link>
                             </p>
                             <p v-if="form.errors.persyaratan_ids" class="mt-1 text-xs text-red-600">
                                 {{ form.errors.persyaratan_ids }}
@@ -150,9 +153,6 @@ const submit = () => {
 
     form.put(route('jenis-surats.update', letterType.value.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Jenis surat berhasil diperbarui.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal memperbarui jenis surat. Periksa kembali data Anda.'));
         },

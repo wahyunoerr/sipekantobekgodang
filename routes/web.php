@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PengajuanSuratController::class, 'index'])->name('home');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified', 'role:admin'])
+    ->middleware(['auth', 'role:admin'])
     ->name('dashboard');
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
@@ -48,8 +48,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         ->parameters(['jenis-surats' => 'letterType'])
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
     Route::get('/admin/pengajuan', [PengajuanSuratController::class, 'adminIndex'])->name('admin.pengajuan.index');
+    Route::get('/admin/pengajuan/export', [PengajuanSuratController::class, 'exportCsv'])->name('admin.pengajuan.export');
     Route::patch('/admin/pengajuan/{pengajuan}/data', [PengajuanSuratController::class, 'updateAdminData'])->name('admin.pengajuan.data');
     Route::patch('/admin/pengajuan/{pengajuan}/status', [PengajuanSuratController::class, 'updateStatus'])->name('admin.pengajuan.status');
+    Route::post('/admin/pengajuan/{pengajuan}/hasil', [PengajuanSuratController::class, 'uploadResultDocument'])->name('admin.pengajuan.hasil.store');
 });
 
 Route::middleware('auth')->group(function () {
@@ -64,6 +66,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/pengajuan/jenis/{letterType}', [PengajuanSuratController::class, 'create'])->name('pengajuan.create');
     Route::get('/pengajuan/riwayat', [PengajuanSuratController::class, 'history'])->name('pengajuan.riwayat');
     Route::get('/pengajuan/{pengajuan}', [PengajuanSuratController::class, 'show'])->name('pengajuan.show');
+    Route::delete('/pengajuan/{pengajuan}', [PengajuanSuratController::class, 'destroy'])->name('pengajuan.destroy');
+    Route::get('/pengajuan/{pengajuan}/hasil', [PengajuanSuratController::class, 'downloadResultDocument'])->name('pengajuan.hasil.download');
     Route::post('/pengajuan', [PengajuanSuratController::class, 'store'])->name('pengajuan.store');
     Route::post('/pengajuan/{pengajuan}/berkas-dan-data', [PengajuanSuratController::class, 'update'])->name('pengajuan.update');
     Route::post('/pengajuan/{pengajuan}/kirim', [PengajuanSuratController::class, 'submit'])->name('pengajuan.submit');

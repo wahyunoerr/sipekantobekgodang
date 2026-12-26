@@ -60,12 +60,14 @@
                             type="password"
                             v-model="form.password"
                             label="Kata Sandi"
-                            placeholder="Buat kata sandi"
+                            placeholder="Minimal 8 karakter"
                             required
                             autocomplete="new-password"
                             :has-error="Boolean(form.errors.password)"
                             :error-message="form.errors.password"
-                        />
+                        >
+                            <template #helper>Minimal 8 karakter.</template>
+                        </BaseInput>
                         <BaseInput
                             id="password_confirmation"
                             name="password_confirmation"
@@ -91,6 +93,17 @@
                         {{ form.processing ? 'Sedang mendaftar...' : 'Buat akun' }}
                     </BaseButton>
 
+                    <div
+                        v-if="hasKelurahanContact"
+                        class="rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs leading-5 text-neutral-600"
+                    >
+                        <p class="font-semibold text-neutral-800">Butuh bantuan pendaftaran?</p>
+                        <p v-if="kelurahan.address?.trim()">{{ kelurahan.address }}</p>
+                        <p v-if="kelurahan.hours?.trim()">Jam layanan: {{ kelurahan.hours }}</p>
+                        <p v-if="kelurahan.phone?.trim()">Telp: {{ kelurahan.phone }}</p>
+                        <p v-if="kelurahan.email?.trim()" class="break-all">Email: {{ kelurahan.email }}</p>
+                    </div>
+
                     <div class="border-t border-neutral-100 pt-6 text-center text-sm leading-6 text-neutral-600">
                         Sudah punya akun?
                         <Link :href="route('login')" class="font-semibold text-primary-600 transition-colors hover:text-primary-700">
@@ -107,8 +120,22 @@
 import BaseButton from '@/Components/ui/BaseButton.vue';
 import BaseInput from '@/Components/ui/BaseInput.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { nextTick } from 'vue';
+import type { KelurahanContact } from '@/Pages/Pengajuan/presentation';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, nextTick } from 'vue';
+
+const page = usePage();
+const kelurahan = computed<KelurahanContact>(() => {
+    return (page.props.kelurahan as KelurahanContact | undefined) ?? {};
+});
+const hasKelurahanContact = computed(() => {
+    return Boolean(
+        kelurahan.value.address?.trim() ||
+            kelurahan.value.hours?.trim() ||
+            kelurahan.value.phone?.trim() ||
+            kelurahan.value.email?.trim(),
+    );
+});
 
 const form = useForm({
     name: '',

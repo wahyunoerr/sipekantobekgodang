@@ -14,6 +14,13 @@ return [
         ],
     ],
 
+    'kelurahan' => [
+        'address' => env('KELURAHAN_ADDRESS'),
+        'hours' => env('KELURAHAN_HOURS'),
+        'phone' => env('KELURAHAN_PHONE'),
+        'email' => env('KELURAHAN_EMAIL'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

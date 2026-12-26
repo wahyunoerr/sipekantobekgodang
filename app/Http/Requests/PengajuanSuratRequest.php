@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\JenisSurat;
+use App\Models\PengajuanSurat;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -28,7 +29,19 @@ class PengajuanSuratRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        $application = $this->route('pengajuan');
+
+        if ($application instanceof PengajuanSurat) {
+            return $user->id === $application->user_id;
+        }
+
+        return true;
     }
 
     /**
@@ -62,8 +75,10 @@ class PengajuanSuratRequest extends FormRequest
             'data_pemohon.keterangan' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
 
-        if ($this->hasFile('berkas')) {
-            $rules['berkas'] = ['array'];
+        if ($isSubmitting) {
+            $rules['berkas'] = ['prohibited'];
+        } else {
+            $rules['berkas'] = ['sometimes', 'array'];
             $rules['berkas.*'] = ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'];
         }
 
@@ -79,12 +94,19 @@ class PengajuanSuratRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if (! $this->hasFile('berkas') || $validator->errors()->has('berkas')) {
+                if ($this->routeIs('pengajuan.submit') || ! $this->hasFile('berkas') || $validator->errors()->has('berkas')) {
                     return;
                 }
 
-                $letterTypeId = $this->input('jenis_surat_id')
-                    ?? $this->route('pengajuan')?->jenis_surat_id;
+                $application = $this->route('pengajuan');
+
+                if ($application instanceof PengajuanSurat && ! $application->isEditableByOwner()) {
+                    return;
+                }
+
+                $letterTypeId = $application instanceof PengajuanSurat
+                    ? $application->jenis_surat_id
+                    : $this->input('jenis_surat_id');
 
                 if (! is_numeric($letterTypeId) || $validator->errors()->has('jenis_surat_id')) {
                     return;
@@ -113,7 +135,7 @@ class PengajuanSuratRequest extends FormRequest
 
                 $application = $this->route('pengajuan');
 
-                if (! $application) {
+                if (! $application instanceof PengajuanSurat || ! $application->isEditableByOwner()) {
                     return;
                 }
 
@@ -125,7 +147,7 @@ class PengajuanSuratRequest extends FormRequest
                 }
 
                 $requiredRequirements = $application->jenisSurat->persyaratans;
-                $uploadedRequirementIds = $application->berkas()->pluck('persyaratan_id');
+                $uploadedRequirementIds = $application->berkas->pluck('persyaratan_id');
 
                 $missingRequirements = $requiredRequirements
                     ->whereNotIn('id', $uploadedRequirementIds)
@@ -174,6 +196,9 @@ class PengajuanSuratRequest extends FormRequest
             'data_pemohon.pekerjaan.required' => 'Pekerjaan wajib diisi sebelum pengajuan dikirim.',
             'data_pemohon.pekerjaan.max' => 'Pekerjaan tidak boleh lebih dari 255 karakter.',
             'data_pemohon.tujuan_surat.required' => 'Tujuan surat wajib diisi.',
+            'berkas.prohibited' => 'Berkas harus diunggah terlebih dahulu sebelum pengajuan dikirim.',
+            'berkas.array' => 'Format berkas tidak valid.',
+            'berkas.*.file' => 'Setiap berkas harus berupa file yang valid.',
             'berkas.*.mimes' => 'Berkas harus berupa PDF, JPG, atau PNG.',
             'berkas.*.max' => 'Ukuran setiap berkas maksimal 5 MB.',
         ];

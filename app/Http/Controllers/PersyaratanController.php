@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PersyaratanRequest;
 use App\Models\Persyaratan;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ class PersyaratanController extends Controller
         $query = Persyaratan::query()->withCount(['jenisSurats', 'berkas']);
 
         if ($search !== '') {
-            $query->where('name', 'like', "%{$search}%");
+            SqlLike::whereContains($query, 'name', $search);
         }
 
         $requirements = $query->latest()->paginate(10)->withQueryString();

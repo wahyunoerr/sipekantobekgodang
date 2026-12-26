@@ -28,7 +28,7 @@ class RoleRequest extends FormRequest
         $roleId = $role instanceof Role ? $role->id : $role;
 
         return [
-            'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('roles', 'name')->ignore($roleId)],
+            'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('roles', 'name')->where('guard_name', 'web')->ignore($roleId)],
         ];
     }
 

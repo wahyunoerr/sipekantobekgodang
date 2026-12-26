@@ -20,6 +20,7 @@
                             v-model="form.name"
                             label="Nama Jenis Form"
                             placeholder="Masukkan nama jenis form"
+                            maxlength="100"
                             required
                             autofocus
                             :has-error="Boolean(form.errors.name)"
@@ -68,9 +69,6 @@ const submit = () => {
 
     form.post(route('jenis-forms.store'), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Jenis form berhasil ditambahkan.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menambahkan jenis form. Periksa kembali data Anda.'));
         },

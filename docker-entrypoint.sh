@@ -10,11 +10,11 @@ if [ -z "${APP_KEY:-}" ]; then
     php artisan key:generate --force --no-interaction || true
 fi
 
-# Cache configuration for production performance
-php artisan config:cache --no-interaction || true
-php artisan route:cache --no-interaction || true
-php artisan view:cache --no-interaction || true
-php artisan storage:link --no-interaction || true
+# Cache configuration for production performance (fail fast on error)
+php artisan config:cache --no-interaction
+php artisan route:cache --no-interaction
+php artisan view:cache --no-interaction
+[ -L public/storage ] || php artisan storage:link --no-interaction
 
 # Run pending migrations (fail fast on error in production)
 php artisan migrate --no-interaction --force

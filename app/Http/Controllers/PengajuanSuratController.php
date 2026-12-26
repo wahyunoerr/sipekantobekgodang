@@ -6,17 +6,22 @@ use App\Events\PengajuanStatusChanged;
 use App\Http\Requests\PengajuanSuratRequest;
 use App\Http\Requests\UpdateAdminDataRequest;
 use App\Http\Requests\UpdateStatusRequest;
+use App\Http\Requests\UploadResultDocumentRequest;
+use App\Mail\PengajuanStatusMail;
 use App\Models\BerkasPengajuan;
 use App\Models\JenisSurat;
 use App\Models\Notification;
 use App\Models\PengajuanLog;
 use App\Models\PengajuanSurat;
 use App\Models\User;
+use App\Support\SqlLike;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,8 +31,32 @@ use Throwable;
 
 class PengajuanSuratController extends Controller
 {
-    public function create(Request $request, JenisSurat $letterType): Response
+    private const INLINE_PREVIEW_MIME_TYPES = [
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+    ];
+
+    public function create(Request $request, JenisSurat $letterType): Response|RedirectResponse
     {
+        $existingApplication = PengajuanSurat::query()
+            ->where('user_id', $request->user()->id)
+            ->where('jenis_surat_id', $letterType->id)
+            ->whereIn('status', array_unique([PengajuanSurat::STATUS_DRAFT, ...PengajuanSurat::ACTIVE_STATUSES]))
+            ->latest()
+            ->first();
+
+        if ($existingApplication !== null) {
+            $message = match ($existingApplication->status) {
+                PengajuanSurat::STATUS_DRAFT => 'Anda sudah memiliki draf untuk jenis surat ini. Diarahkan ke draf yang ada.',
+                PengajuanSurat::STATUS_REVISION => 'Pengajuan jenis surat ini memerlukan revisi. Anda diarahkan ke pengajuan tersebut.',
+                default => 'Pengajuan jenis surat ini masih berjalan. Anda diarahkan ke pengajuan tersebut.',
+            };
+
+            return redirect()->route('pengajuan.show', $existingApplication)
+                ->with('info', $message);
+        }
+
         $letterType->load(['form', 'persyaratans']);
 
         return Inertia::render('Pengajuan/Create', [
@@ -57,21 +86,52 @@ class PengajuanSuratController extends Controller
 
     public function history(Request $request): Response
     {
-        $applications = PengajuanSurat::with(['jenisSurat', 'berkas'])
-            ->where('user_id', $request->user()->id)
-            ->latest()
-            ->get();
+        $statusFilter = $request->string('status')->trim()->value();
+        $search = $request->string('q')->trim()->value();
+        $validStatuses = array_keys(PengajuanSurat::STATUS_LABELS);
+        $effectiveStatus = $statusFilter !== '' && ($statusFilter === 'all' || in_array($statusFilter, $validStatuses, true))
+            ? $statusFilter
+            : 'all';
+
+        $query = PengajuanSurat::query()
+            ->with('jenisSurat:id,name')
+            ->where('user_id', $request->user()->id);
+
+        if ($effectiveStatus !== 'all') {
+            $query->where('status', $effectiveStatus);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search): void {
+                SqlLike::whereContains($builder, 'nomor_surat', $search);
+                $builder->orWhereHas('jenisSurat', function ($letterQuery) use ($search): void {
+                    SqlLike::whereContains($letterQuery, 'name', $search);
+                });
+            });
+        }
+
+        $applications = $query->latest()->orderByDesc('id')->paginate(10)->withQueryString();
 
         return Inertia::render('Pengajuan/Riwayat', [
             'pengajuans' => $applications,
+            'filters' => [
+                'status' => $effectiveStatus,
+                'q' => $search,
+            ],
         ]);
     }
 
     public function show(Request $request, PengajuanSurat $application): Response
     {
-        abort_unless($request->user()->id === $application->user_id || $request->user()->hasRole('admin'), 403);
+        $user = $request->user();
+        $isOwner = $user->id === $application->user_id;
+        $isAdmin = $user->hasRole('admin');
+
+        abort_unless($isOwner || ($isAdmin && $application->status !== PengajuanSurat::STATUS_DRAFT), 403);
 
         $application->load([
+            'user:id,name,email,nik',
+            'resultUploader:id,name',
             'jenisSurat.form',
             'jenisSurat.persyaratans',
             'berkas.persyaratan',
@@ -86,28 +146,180 @@ class PengajuanSuratController extends Controller
             return $log;
         }));
 
+        $requiredRequirements = $application->jenisSurat?->persyaratans ?? collect();
+        $requiredIds = $requiredRequirements->pluck('id')->all();
+        $uploadedIds = $application->berkas->pluck('persyaratan_id')->all();
+
+        $missingRequirements = $requiredRequirements
+            ->whereNotIn('id', $uploadedIds)
+            ->values()
+            ->map(fn ($requirement): array => [
+                'id' => $requirement->id,
+                'name' => $requirement->name,
+            ])
+            ->all();
+
+        $historicalFiles = $application->berkas
+            ->filter(fn (BerkasPengajuan $file): bool => ! in_array($file->persyaratan_id, $requiredIds, true))
+            ->values()
+            ->map(fn (BerkasPengajuan $file): array => [
+                'id' => $file->id,
+                'persyaratan_id' => $file->persyaratan_id,
+                'nama_asli' => $file->nama_asli,
+                'mime_type' => $file->mime_type,
+                'persyaratan_name' => $file->persyaratan?->name,
+            ])
+            ->all();
+
         return Inertia::render('Pengajuan/Detail', [
             'pengajuan' => $application,
-            'canEditRequestData' => $request->user()->hasRole('admin')
-                && in_array($application->status, ['submitted', 'processing'], true),
-            'canSubmit' => $request->user()->id === $application->user_id
-                && $application->status === 'draft',
+            'missingRequirements' => $missingRequirements,
+            'historicalFiles' => $historicalFiles,
+            'canEditRequestData' => $isAdmin
+                && in_array($application->status, [
+                    PengajuanSurat::STATUS_SUBMITTED,
+                    PengajuanSurat::STATUS_PROCESSING,
+                    PengajuanSurat::STATUS_REVISION,
+                ], true),
+            'canSubmit' => $isOwner && $application->isEditableByOwner(),
+            'canDelete' => $isOwner && $application->status === PengajuanSurat::STATUS_DRAFT,
+            'canUploadResult' => $isAdmin && $application->status === PengajuanSurat::STATUS_APPROVED,
         ]);
+    }
+
+    public function destroy(Request $request, PengajuanSurat $application): RedirectResponse
+    {
+        abort_unless($request->user()->id === $application->user_id, 403);
+        abort_unless($application->status === PengajuanSurat::STATUS_DRAFT, 422);
+
+        DB::transaction(function () use ($request, $application): void {
+            $lockedApplication = PengajuanSurat::query()
+                ->with('berkas')
+                ->lockForUpdate()
+                ->findOrFail($application->id);
+
+            abort_unless($request->user()->id === $lockedApplication->user_id, 403);
+            abort_unless($lockedApplication->status === PengajuanSurat::STATUS_DRAFT, 422);
+
+            $filePaths = $lockedApplication->berkas
+                ->pluck('path')
+                ->filter(fn ($path): bool => is_string($path) && $path !== '')
+                ->values()
+                ->all();
+
+            if (filled($lockedApplication->hasil_surat_path)) {
+                $filePaths[] = $lockedApplication->hasil_surat_path;
+            }
+
+            $lockedApplication->delete();
+
+            DB::afterCommit(function () use ($filePaths): void {
+                $this->deleteStoredFiles($filePaths, 'Unable to remove draft files after deleting a draft.');
+            });
+        });
+
+        return redirect()->route('pengajuan.riwayat')
+            ->with('success', 'Draf pengajuan berhasil dihapus.');
     }
 
     public function download(Request $request, PengajuanSurat $application, BerkasPengajuan $attachment): StreamedResponse
     {
-        abort_unless($request->user()->id === $application->user_id || $request->user()->hasRole('admin'), 403);
+        $user = $request->user();
+        $isOwner = $user->id === $application->user_id;
+        $isAdmin = $user->hasRole('admin');
+
+        abort_unless($isOwner || ($isAdmin && $application->status !== PengajuanSurat::STATUS_DRAFT), 403);
         abort_unless($attachment->pengajuan_surat_id === $application->id, 404);
 
-        $disk = Storage::disk('private');
-        abort_unless($disk->exists($attachment->path), 404);
+        return $this->streamPrivateFile(
+            $attachment->path,
+            $attachment->nama_asli,
+            $attachment->mime_type,
+            $request->boolean('preview'),
+        );
+    }
 
-        $safeFilename = $this->sanitizeFilename($attachment->nama_asli);
+    public function downloadResultDocument(Request $request, PengajuanSurat $application): StreamedResponse
+    {
+        $user = $request->user();
+        $isOwner = $user->id === $application->user_id;
+        $isAdmin = $user->hasRole('admin');
 
-        return $disk->download($attachment->path, $safeFilename, [
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        abort_unless($isOwner || ($isAdmin && $application->status !== PengajuanSurat::STATUS_DRAFT), 403);
+        abort_if(blank($application->hasil_surat_path), 404);
+
+        return $this->streamPrivateFile(
+            $application->hasil_surat_path,
+            $application->hasil_surat_nama ?: 'surat-hasil.pdf',
+            'application/pdf',
+            $request->boolean('preview'),
+        );
+    }
+
+    public function uploadResultDocument(UploadResultDocumentRequest $request, PengajuanSurat $application): RedirectResponse
+    {
+        abort_unless($request->user()?->hasRole('admin'), 403);
+        abort_unless($application->status === PengajuanSurat::STATUS_APPROVED, 422);
+
+        $uploadedFile = $request->file('hasil_surat');
+        $storedPath = $uploadedFile->store("hasil-surat/{$application->uuid}", 'private');
+
+        if (! is_string($storedPath) || $storedPath === '') {
+            throw new \RuntimeException('The result PDF file could not be stored.');
+        }
+
+        try {
+            DB::transaction(function () use ($request, $application, $uploadedFile, $storedPath): void {
+                $lockedApplication = PengajuanSurat::query()
+                    ->with('jenisSurat:id,name')
+                    ->lockForUpdate()
+                    ->findOrFail($application->id);
+
+                abort_unless($lockedApplication->status === PengajuanSurat::STATUS_APPROVED, 422);
+
+                $oldPath = $lockedApplication->hasil_surat_path;
+                $oldFileName = filled($lockedApplication->hasil_surat_nama)
+                    ? $this->sanitizeFilename($lockedApplication->hasil_surat_nama)
+                    : null;
+                $safeName = $this->sanitizeFilename($uploadedFile->getClientOriginalName());
+
+                $lockedApplication->update([
+                    'hasil_surat_path' => $storedPath,
+                    'hasil_surat_nama' => $safeName,
+                    'hasil_surat_uploaded_at' => now(),
+                    'hasil_surat_uploaded_by' => $request->user()->id,
+                ]);
+
+                $this->logAction($lockedApplication, 'result_uploaded', [
+                    'replaced' => filled($oldPath),
+                    'file_name' => $oldFileName,
+                ], [
+                    'has_result_document' => true,
+                    'file_name' => $safeName,
+                ]);
+
+                $letterNumber = $lockedApplication->nomor_surat ?? $lockedApplication->uuid;
+                $this->createNotification($lockedApplication->user_id, 'pengajuan_result_uploaded', [
+                    'pengajuan_id' => $lockedApplication->id,
+                    'pengajuan_uuid' => $lockedApplication->uuid,
+                    'nomor_surat' => $lockedApplication->nomor_surat,
+                    'jenis_surat' => $lockedApplication->jenisSurat?->name,
+                    'message' => "Surat hasil untuk pengajuan {$letterNumber} telah tersedia dan siap diunduh.",
+                ], $lockedApplication);
+
+                if (filled($oldPath) && $oldPath !== $storedPath) {
+                    DB::afterCommit(function () use ($oldPath): void {
+                        $this->deleteStoredFiles([$oldPath], 'Unable to remove replaced result PDF file.');
+                    });
+                }
+            });
+        } catch (Throwable $exception) {
+            $this->deleteStoredFiles([$storedPath], 'Unable to clean up uploaded result PDF file after failure.');
+
+            throw $exception;
+        }
+
+        return back()->with('success', 'Surat hasil berhasil diunggah.');
     }
 
     public function store(PengajuanSuratRequest $request): RedirectResponse
@@ -121,22 +333,23 @@ class PengajuanSuratController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($request->user()->id);
 
-                $existingDraft = PengajuanSurat::query()
+                $existingApplication = PengajuanSurat::query()
                     ->where('user_id', $request->user()->id)
                     ->where('jenis_surat_id', $letterTypeId)
-                    ->where('status', 'draft')
+                    ->whereIn('status', array_unique([PengajuanSurat::STATUS_DRAFT, ...PengajuanSurat::ACTIVE_STATUSES]))
                     ->lockForUpdate()
+                    ->latest()
                     ->first();
 
-                if ($existingDraft !== null) {
-                    return ['existing' => $existingDraft];
+                if ($existingApplication !== null) {
+                    return ['existing' => $existingApplication];
                 }
 
                 $application = PengajuanSurat::create([
                     'user_id' => $request->user()->id,
                     'jenis_surat_id' => $letterTypeId,
                     'data_pemohon' => $request->validated('data_pemohon', []),
-                    'status' => 'draft',
+                    'status' => PengajuanSurat::STATUS_DRAFT,
                 ]);
 
                 $this->storeFiles($request, $application, $storedPaths);
@@ -155,46 +368,82 @@ class PengajuanSuratController extends Controller
         }
 
         if (isset($result['existing'])) {
-            return redirect()->route('pengajuan.show', $result['existing'])
-                ->with('info', 'Anda sudah memiliki draft untuk jenis surat ini. Diarahkan ke draft yang ada.');
+            $existing = $result['existing'];
+            $message = match ($existing->status) {
+                PengajuanSurat::STATUS_DRAFT => 'Anda sudah memiliki draf untuk jenis surat ini. Diarahkan ke draf yang ada.',
+                PengajuanSurat::STATUS_REVISION => 'Pengajuan jenis surat ini memerlukan revisi. Anda diarahkan ke pengajuan tersebut.',
+                default => 'Pengajuan jenis surat ini masih berjalan. Anda diarahkan ke pengajuan tersebut.',
+            };
+
+            return redirect()->route('pengajuan.show', $existing)
+                ->with('info', $message);
         }
 
         return redirect()->route('pengajuan.show', $result['created'])
-            ->with('success', 'Draft pengajuan berhasil disimpan.');
+            ->with('success', 'Draf pengajuan berhasil disimpan.');
     }
 
     public function update(PengajuanSuratRequest $request, PengajuanSurat $application): RedirectResponse
     {
         abort_unless($request->user()->id === $application->user_id, 403);
-        abort_unless($application->status === 'draft', 422);
+        abort_unless($application->isEditableByOwner(), 422);
 
         $validated = $request->validated();
+        $letterTypeId = (int) $application->jenis_surat_id;
         $storedPaths = [];
         $oldPaths = [];
+        $currentStatus = $application->status;
 
         try {
-            DB::transaction(function () use ($request, $application, $validated, &$storedPaths, &$oldPaths): void {
+            DB::transaction(function () use ($request, $application, $letterTypeId, $validated, &$storedPaths, &$oldPaths, &$currentStatus): void {
+                $lockedLetterType = JenisSurat::query()
+                    ->lockForUpdate()
+                    ->findOrFail($letterTypeId);
+
                 $lockedApplication = PengajuanSurat::query()
                     ->lockForUpdate()
                     ->findOrFail($application->id);
 
                 abort_unless($request->user()->id === $lockedApplication->user_id, 403);
-                abort_unless($lockedApplication->status === 'draft', 422);
+                abort_unless($lockedApplication->isEditableByOwner(), 422);
+                abort_unless((int) $lockedApplication->jenis_surat_id === (int) $lockedLetterType->id, 409);
+                $currentStatus = $lockedApplication->status;
+
+                $uploadedFiles = $request->file('berkas', []);
+                if (is_array($uploadedFiles) && $uploadedFiles !== []) {
+                    $allowedRequirementIds = $lockedLetterType->persyaratans()
+                        ->pluck('persyaratans.id')
+                        ->map(fn ($id): string => (string) $id)
+                        ->all();
+
+                    $fileErrors = [];
+                    foreach (array_keys($uploadedFiles) as $requirementId) {
+                        if (! in_array((string) $requirementId, $allowedRequirementIds, true)) {
+                            $fileErrors["berkas.{$requirementId}"] = 'Persyaratan berkas tidak sesuai dengan jenis surat yang dipilih.';
+                        }
+                    }
+
+                    if ($fileErrors !== []) {
+                        throw ValidationException::withMessages($fileErrors);
+                    }
+                }
 
                 if (array_key_exists('data_pemohon', $validated)) {
-                    $oldApplicantData = $lockedApplication->data_pemohon ?? [];
+                    $oldApplicantData = is_array($lockedApplication->data_pemohon) ? $lockedApplication->data_pemohon : [];
                     $newApplicantData = array_replace($oldApplicantData, $validated['data_pemohon']);
+                    $changedFields = $this->diffApplicantDataKeys($oldApplicantData, $newApplicantData);
 
-                    $lockedApplication->update([
-                        'data_pemohon' => $newApplicantData,
-                    ]);
+                    if ($changedFields !== []) {
+                        $lockedApplication->update([
+                            'data_pemohon' => $newApplicantData,
+                        ]);
 
-                    $changedFields = array_keys($validated['data_pemohon']);
-                    $this->logAction($lockedApplication, 'updated', [
-                        'changed_fields' => $changedFields,
-                    ], [
-                        'changed_fields' => $changedFields,
-                    ]);
+                        $this->logAction($lockedApplication, 'updated', [
+                            'changed_fields' => $changedFields,
+                        ], [
+                            'changed_fields' => $changedFields,
+                        ]);
+                    }
                 }
 
                 $fileActions = [];
@@ -212,31 +461,44 @@ class PengajuanSuratController extends Controller
 
         $this->deleteStoredFiles($oldPaths, 'Unable to remove replaced submission files.');
 
-        return back()->with('success', 'Draft pengajuan diperbarui.');
+        $successMessage = $currentStatus === PengajuanSurat::STATUS_DRAFT
+            ? 'Draf pengajuan diperbarui.'
+            : 'Pengajuan surat berhasil diperbarui.';
+
+        return back()->with('success', $successMessage);
     }
 
     public function submit(PengajuanSuratRequest $request, PengajuanSurat $application): RedirectResponse
     {
         abort_unless($request->user()->id === $application->user_id, 403);
-        abort_unless($application->status === 'draft', 422);
+        abort_unless($application->isEditableByOwner(), 422);
 
-        $submissionResult = DB::transaction(function () use ($request, $application): bool|PengajuanSurat|array {
+        $letterTypeId = (int) $application->jenis_surat_id;
+
+        $submissionResult = DB::transaction(function () use ($request, $application, $letterTypeId): bool|PengajuanSurat|array {
+            $letterType = JenisSurat::query()
+                ->with('persyaratans')
+                ->lockForUpdate()
+                ->findOrFail($letterTypeId);
+
             User::query()
                 ->lockForUpdate()
                 ->findOrFail($request->user()->id);
 
             $lockedApplication = PengajuanSurat::query()
                 ->lockForUpdate()
-                ->with(['jenisSurat.persyaratans', 'berkas', 'user:id,name'])
+                ->with(['berkas', 'user:id,name'])
                 ->findOrFail($application->id);
 
             abort_unless($request->user()->id === $lockedApplication->user_id, 403);
-            abort_unless($lockedApplication->status === 'draft', 422);
+            abort_unless($lockedApplication->isEditableByOwner(), 422);
+            abort_unless((int) $lockedApplication->jenis_surat_id === (int) $letterType->id, 409);
 
             $activeApplication = PengajuanSurat::query()
                 ->where('user_id', $lockedApplication->user_id)
                 ->where('jenis_surat_id', $lockedApplication->jenis_surat_id)
-                ->whereIn('status', ['submitted', 'processing'])
+                ->where('id', '!=', $lockedApplication->id)
+                ->whereIn('status', PengajuanSurat::ACTIVE_STATUSES)
                 ->lockForUpdate()
                 ->latest()
                 ->first();
@@ -245,8 +507,8 @@ class PengajuanSuratController extends Controller
                 return $activeApplication;
             }
 
-            $requiredRequirements = $lockedApplication->jenisSurat->persyaratans;
-            $uploadedRequirementIds = $lockedApplication->berkas()->pluck('persyaratan_id');
+            $requiredRequirements = $letterType->persyaratans;
+            $uploadedRequirementIds = $lockedApplication->berkas->pluck('persyaratan_id');
 
             $missingRequirements = $requiredRequirements
                 ->whereNotIn('id', $uploadedRequirementIds)
@@ -258,32 +520,51 @@ class PengajuanSuratController extends Controller
                 return ['missing' => $missingRequirements];
             }
 
-            $letterType = JenisSurat::query()
-                ->lockForUpdate()
-                ->findOrFail($lockedApplication->jenis_surat_id);
-
-            $letterNumber = $this->generateLetterNumber($letterType);
+            $previousStatus = $lockedApplication->status;
+            $oldAdminNote = $lockedApplication->catatan_admin;
+            $letterNumber = filled($lockedApplication->nomor_surat)
+                ? $lockedApplication->nomor_surat
+                : $this->generateLetterNumber($letterType);
             $submittedAt = now();
+            $oldApplicantData = is_array($lockedApplication->data_pemohon) ? $lockedApplication->data_pemohon : [];
+            $newApplicantData = array_replace($oldApplicantData, $request->validated('data_pemohon'));
+            $changedFields = $this->diffApplicantDataKeys($oldApplicantData, $newApplicantData);
 
             $lockedApplication->update([
-                'data_pemohon' => $request->validated('data_pemohon'),
-                'status' => 'submitted',
+                'data_pemohon' => $newApplicantData,
+                'status' => PengajuanSurat::STATUS_SUBMITTED,
+                'catatan_admin' => null,
                 'submitted_at' => $submittedAt,
                 'nomor_surat' => $letterNumber,
             ]);
 
-            $this->logAction($lockedApplication, 'submitted', ['status' => 'draft'], [
-                'status' => 'submitted',
+            $logOldData = ['status' => $previousStatus];
+            $logNewData = [
+                'status' => PengajuanSurat::STATUS_SUBMITTED,
                 'nomor_surat' => $letterNumber,
                 'submitted_at' => $submittedAt->toISOString(),
-            ]);
+            ];
 
+            if ($oldAdminNote !== null) {
+                $logOldData['catatan_admin_present'] = true;
+                $logNewData['catatan_admin_present'] = false;
+            }
+
+            if ($changedFields !== []) {
+                $logNewData['changed_fields'] = $changedFields;
+            }
+
+            $this->logAction($lockedApplication, 'submitted', $logOldData, $logNewData);
+
+            $isResubmission = $previousStatus === PengajuanSurat::STATUS_REVISION;
             $this->createNotification($lockedApplication->user_id, 'pengajuan_submitted', [
                 'pengajuan_id' => $lockedApplication->id,
                 'pengajuan_uuid' => $lockedApplication->uuid,
                 'nomor_surat' => $letterNumber,
                 'jenis_surat' => $letterType->name,
-                'message' => "Pengajuan surat {$letterNumber} berhasil dikirim ke admin.",
+                'message' => $isResubmission
+                    ? "Revisi pengajuan surat {$letterNumber} berhasil dikirim ulang ke admin."
+                    : "Pengajuan surat {$letterNumber} berhasil dikirim ke admin.",
             ], $lockedApplication);
 
             $adminIds = User::query()
@@ -297,7 +578,9 @@ class PengajuanSuratController extends Controller
                     'pengajuan_uuid' => $lockedApplication->uuid,
                     'nomor_surat' => $letterNumber,
                     'jenis_surat' => $letterType->name,
-                    'message' => "Pengajuan baru {$letterNumber} ({$letterType->name}) dari {$applicantName} menunggu diproses.",
+                    'message' => $isResubmission
+                        ? "Revisi pengajuan {$letterNumber} ({$letterType->name}) dari {$applicantName} menunggu diperiksa kembali."
+                        : "Pengajuan baru {$letterNumber} ({$letterType->name}) dari {$applicantName} menunggu diproses.",
                 ], $lockedApplication);
             }
 
@@ -325,55 +608,16 @@ class PengajuanSuratController extends Controller
     {
         abort_unless($request->user()?->hasRole('admin'), 403);
 
-        $statusFilter = $request->string('status')->trim()->value();
-        $search = $request->string('q')->trim()->value();
-        $effectiveStatus = $statusFilter !== '' ? $statusFilter : 'active';
+        [$query, $effectiveStatus, $search] = $this->buildAdminQueueQuery($request);
 
-        $query = PengajuanSurat::query()
-            ->select([
-                'id',
-                'uuid',
-                'user_id',
-                'jenis_surat_id',
-                'status',
-                'catatan_admin',
-                'nomor_surat',
-                'submitted_at',
-                'created_at',
-                'updated_at',
-            ])
-            ->with(['user:id,name,email', 'jenisSurat:id,name', 'berkas.persyaratan']);
-
-        if ($effectiveStatus === 'active') {
-            $query->whereIn('status', ['submitted', 'processing']);
-        } elseif ($effectiveStatus === 'all') {
-            $query->whereIn('status', ['submitted', 'processing', 'approved', 'rejected']);
-        } elseif (in_array($effectiveStatus, ['submitted', 'processing', 'approved', 'rejected'], true)) {
-            $query->where('status', $effectiveStatus);
-        } else {
-            $effectiveStatus = 'active';
-            $query->whereIn('status', ['submitted', 'processing']);
-        }
-
-        if ($search !== '') {
-            $query->where(function ($builder) use ($search): void {
-                $builder->where('nomor_surat', 'like', "%{$search}%")
-                    ->orWhereHas('user', function ($userQuery) use ($search): void {
-                        $userQuery->where('name', 'like', "%{$search}%");
-                    })
-                    ->orWhereHas('jenisSurat', function ($letterQuery) use ($search): void {
-                        $letterQuery->where('name', 'like', "%{$search}%");
-                    });
-            });
-        }
-
-        $applications = $query->latest()->paginate(15)->withQueryString();
+        $applications = $query->latest()->orderByDesc('id')->paginate(15)->withQueryString();
 
         $countsRow = PengajuanSurat::query()
-            ->selectRaw("SUM(CASE WHEN status IN ('submitted', 'processing') THEN 1 ELSE 0 END) as active_count")
-            ->selectRaw("SUM(CASE WHEN status IN ('submitted', 'processing', 'approved', 'rejected') THEN 1 ELSE 0 END) as all_count")
+            ->selectRaw("SUM(CASE WHEN status IN ('submitted', 'processing', 'revision') THEN 1 ELSE 0 END) as active_count")
+            ->selectRaw("SUM(CASE WHEN status IN ('submitted', 'processing', 'revision', 'approved', 'rejected') THEN 1 ELSE 0 END) as all_count")
             ->selectRaw("SUM(CASE WHEN status = 'submitted' THEN 1 ELSE 0 END) as submitted_count")
             ->selectRaw("SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END) as processing_count")
+            ->selectRaw("SUM(CASE WHEN status = 'revision' THEN 1 ELSE 0 END) as revision_count")
             ->selectRaw("SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_count")
             ->selectRaw("SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_count")
             ->first();
@@ -389,9 +633,62 @@ class PengajuanSuratController extends Controller
                 'all' => (int) ($countsRow?->all_count ?? 0),
                 'submitted' => (int) ($countsRow?->submitted_count ?? 0),
                 'processing' => (int) ($countsRow?->processing_count ?? 0),
+                'revision' => (int) ($countsRow?->revision_count ?? 0),
                 'approved' => (int) ($countsRow?->approved_count ?? 0),
                 'rejected' => (int) ($countsRow?->rejected_count ?? 0),
             ],
+        ]);
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        abort_unless($request->user()?->hasRole('admin'), 403);
+
+        [$query] = $this->buildAdminQueueQuery($request);
+        $filename = 'rekap-pengajuan-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($query): void {
+            $handle = fopen('php://output', 'wb');
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'Nomor Surat',
+                'Jenis Surat',
+                'Status',
+                'Nama Pemohon',
+                'NIK',
+                'Email',
+                'Tanggal Diajukan',
+                'Catatan Admin',
+                'Surat Hasil',
+                'Diperbarui Pada',
+            ], ',', '"', '');
+
+            $query->latest()->orderByDesc('id')->chunk(200, function ($applications) use ($handle): void {
+                foreach ($applications as $application) {
+                    fputcsv($handle, [
+                        $this->sanitizeCsvCell($application->nomor_surat),
+                        $this->sanitizeCsvCell($application->jenisSurat?->name),
+                        $this->sanitizeCsvCell(PengajuanSurat::labelForStatus($application->status)),
+                        $this->sanitizeCsvCell($application->user?->name),
+                        $this->sanitizeCsvCell($application->user?->nik),
+                        $this->sanitizeCsvCell($application->user?->email),
+                        $this->sanitizeCsvCell($application->submitted_at?->format('Y-m-d H:i:s')),
+                        $this->sanitizeCsvCell($application->catatan_admin),
+                        $this->sanitizeCsvCell($application->hasil_surat_nama),
+                        $this->sanitizeCsvCell($application->updated_at?->format('Y-m-d H:i:s')),
+                    ], ',', '"', '');
+                }
+            });
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
         ]);
     }
 
@@ -407,16 +704,24 @@ class PengajuanSuratController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($application->id);
 
-            abort_unless(in_array($lockedApplication->status, ['submitted', 'processing'], true), 422);
+            abort_unless(in_array($lockedApplication->status, [
+                PengajuanSurat::STATUS_SUBMITTED,
+                PengajuanSurat::STATUS_PROCESSING,
+                PengajuanSurat::STATUS_REVISION,
+            ], true), 422);
 
-            $oldApplicantData = $lockedApplication->data_pemohon ?? [];
+            $oldApplicantData = is_array($lockedApplication->data_pemohon) ? $lockedApplication->data_pemohon : [];
             $newApplicantData = array_replace($oldApplicantData, $validated['data_pemohon']);
+            $changedFields = $this->diffApplicantDataKeys($oldApplicantData, $newApplicantData);
+
+            if ($changedFields === []) {
+                return;
+            }
 
             $lockedApplication->update([
                 'data_pemohon' => $newApplicantData,
             ]);
 
-            $changedFields = array_keys($validated['data_pemohon']);
             $this->logAction($lockedApplication, 'data_corrected', [
                 'changed_fields' => $changedFields,
             ], [
@@ -432,7 +737,7 @@ class PengajuanSuratController extends Controller
             ], $lockedApplication);
         });
 
-        return back()->with('success', 'Data draf surat berhasil diperbarui.');
+        return back()->with('success', 'Data pengajuan surat berhasil diperbarui.');
     }
 
     public function updateStatus(UpdateStatusRequest $request, PengajuanSurat $application): RedirectResponse
@@ -444,6 +749,7 @@ class PengajuanSuratController extends Controller
 
         $updatedApplication = DB::transaction(function () use ($request, $application, $validated, &$oldStatus): PengajuanSurat {
             $lockedApplication = PengajuanSurat::query()
+                ->with(['jenisSurat.persyaratans', 'berkas', 'user:id,name,email'])
                 ->lockForUpdate()
                 ->findOrFail($application->id);
 
@@ -454,22 +760,162 @@ class PengajuanSuratController extends Controller
             }
 
             $oldAdminNote = $lockedApplication->catatan_admin;
-            $lockedApplication->update($validated);
+            $updatePayload = $validated;
+
+            if (
+                in_array($oldStatus, [PengajuanSurat::STATUS_SUBMITTED, PengajuanSurat::STATUS_REVISION], true)
+                && $validated['status'] === PengajuanSurat::STATUS_PROCESSING
+                && ! array_key_exists('catatan_admin', $validated)
+            ) {
+                $updatePayload['catatan_admin'] = null;
+            }
+
+            $lockedApplication->update($updatePayload);
 
             $this->logAction($lockedApplication, 'status_changed', [
                 'status' => $oldStatus,
                 'catatan_admin_present' => $oldAdminNote !== null,
             ], [
                 'status' => $validated['status'],
-                'catatan_admin_present' => ($validated['catatan_admin'] ?? null) !== null,
+                'catatan_admin_present' => $lockedApplication->catatan_admin !== null,
             ]);
 
-            return $lockedApplication->fresh();
+            $letterNumber = $lockedApplication->nomor_surat ?? $lockedApplication->uuid;
+            $oldStatusLabel = PengajuanSurat::labelForStatus($oldStatus);
+            $newStatusLabel = PengajuanSurat::labelForStatus($validated['status']);
+
+            $this->createNotification($lockedApplication->user_id, 'pengajuan_status_changed', [
+                'pengajuan_id' => $lockedApplication->id,
+                'pengajuan_uuid' => $lockedApplication->uuid,
+                'nomor_surat' => $lockedApplication->nomor_surat,
+                'jenis_surat' => $lockedApplication->jenisSurat?->name,
+                'old_status' => $oldStatus,
+                'new_status' => $validated['status'],
+                'catatan_admin' => $lockedApplication->catatan_admin,
+                'message' => "Status pengajuan {$letterNumber} berubah dari {$oldStatusLabel} menjadi {$newStatusLabel}.",
+            ], $lockedApplication);
+
+            return $lockedApplication->fresh(['user:id,name,email', 'jenisSurat:id,name']);
         });
 
-        PengajuanStatusChanged::dispatch($updatedApplication, $oldStatus, $updatedApplication->status);
+        $broadcastDriver = config('broadcasting.default');
+        if (! in_array($broadcastDriver, ['null', 'log', null, ''], true)) {
+            PengajuanStatusChanged::dispatch($updatedApplication, $oldStatus, $updatedApplication->status);
+        }
+
+        $recipientEmail = $updatedApplication->user?->email;
+        if (filled($recipientEmail)) {
+            try {
+                Mail::to($recipientEmail)->queue(new PengajuanStatusMail(
+                    recipientName: (string) ($updatedApplication->user?->name ?: 'Pemohon'),
+                    applicationId: $updatedApplication->id,
+                    jenisSuratName: (string) ($updatedApplication->jenisSurat?->name ?? '-'),
+                    nomorSurat: $updatedApplication->nomor_surat,
+                    adminNote: $updatedApplication->catatan_admin,
+                    oldStatus: $oldStatus,
+                    newStatus: $updatedApplication->status,
+                ));
+            } catch (Throwable $exception) {
+                Log::warning('Unable to queue submission status email.', [
+                    'pengajuan_id' => $updatedApplication->id,
+                    'status' => $updatedApplication->status,
+                    'exception' => $exception::class,
+                ]);
+            }
+        }
 
         return back()->with('success', 'Status pengajuan diperbarui.');
+    }
+
+    /**
+     * Build the filtered admin application queue query (excluding drafts).
+     *
+     * @return array{0: Builder<PengajuanSurat>, 1: string, 2: string}
+     */
+    private function buildAdminQueueQuery(Request $request): array
+    {
+        $statusFilter = $request->string('status')->trim()->value();
+        $search = $request->string('q')->trim()->value();
+        $effectiveStatus = $statusFilter !== '' ? $statusFilter : 'active';
+
+        $query = PengajuanSurat::query()
+            ->select([
+                'id',
+                'uuid',
+                'user_id',
+                'jenis_surat_id',
+                'status',
+                'catatan_admin',
+                'nomor_surat',
+                'submitted_at',
+                'hasil_surat_nama',
+                'hasil_surat_uploaded_at',
+                'created_at',
+                'updated_at',
+            ])
+            ->with(['user:id,name,email,nik', 'jenisSurat:id,name']);
+
+        if ($effectiveStatus === 'active') {
+            $query->whereIn('status', PengajuanSurat::ACTIVE_STATUSES);
+        } elseif ($effectiveStatus === 'all') {
+            $query->whereIn('status', PengajuanSurat::ADMIN_VISIBLE_STATUSES);
+        } elseif (in_array($effectiveStatus, PengajuanSurat::ADMIN_VISIBLE_STATUSES, true)) {
+            $query->where('status', $effectiveStatus);
+        } else {
+            $effectiveStatus = 'active';
+            $query->whereIn('status', PengajuanSurat::ACTIVE_STATUSES);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search): void {
+                SqlLike::whereContains($builder, 'nomor_surat', $search);
+                $builder->orWhereHas('user', function ($userQuery) use ($search): void {
+                    $userQuery->where(function ($innerUserQuery) use ($search): void {
+                        SqlLike::whereContains($innerUserQuery, 'name', $search);
+                        SqlLike::orWhereContains($innerUserQuery, 'nik', $search);
+                        SqlLike::orWhereContains($innerUserQuery, 'email', $search);
+                    });
+                })->orWhereHas('jenisSurat', function ($letterQuery) use ($search): void {
+                    SqlLike::whereContains($letterQuery, 'name', $search);
+                });
+            });
+        }
+
+        return [$query, $effectiveStatus, $search];
+    }
+
+    /**
+     * Determine which applicant data keys changed between two snapshots.
+     *
+     * @param  array<string, mixed>  $oldData
+     * @param  array<string, mixed>  $newData
+     * @return array<int, string>
+     */
+    private function diffApplicantDataKeys(array $oldData, array $newData): array
+    {
+        $changedFields = [];
+
+        foreach ($newData as $key => $value) {
+            if (($oldData[$key] ?? null) !== $value) {
+                $changedFields[] = (string) $key;
+            }
+        }
+
+        return $changedFields;
+    }
+
+    /**
+     * Neutralize spreadsheet formula injection characters before writing a CSV cell.
+     */
+    private function sanitizeCsvCell(mixed $value): string
+    {
+        $text = (string) ($value ?? '');
+
+        if ($text !== '' && preg_match('/^(?:[\t\r]|[ ]*[=+\-@])/', $text) === 1) {
+            return "'".$text;
+        }
+
+        return $text;
     }
 
     private function generateLetterNumber(JenisSurat $letterType): string
@@ -585,13 +1031,25 @@ class PengajuanSuratController extends Controller
     private function logFileAction(PengajuanSurat $application, array $fileAction): void
     {
         $actor = Auth::user();
+        $oldFileName = is_array($fileAction['old_file'] ?? null) && isset($fileAction['old_file']['nama_asli'])
+            ? $this->sanitizeFilename((string) $fileAction['old_file']['nama_asli'])
+            : null;
+        $newFileName = is_array($fileAction['new_file'] ?? null) && isset($fileAction['new_file']['nama_asli'])
+            ? $this->sanitizeFilename((string) $fileAction['new_file']['nama_asli'])
+            : null;
 
         PengajuanLog::create([
             'pengajuan_surat_id' => $application->id,
             'user_id' => $actor?->id,
             'action' => $fileAction['action'],
-            'old_data' => $fileAction['old_file'] ? ['persyaratan_id' => $fileAction['persyaratan_id']] : null,
-            'new_data' => $fileAction['new_file'] ? ['persyaratan_id' => $fileAction['persyaratan_id']] : null,
+            'old_data' => $fileAction['old_file'] ? [
+                'persyaratan_id' => (int) $fileAction['persyaratan_id'],
+                'file_name' => $oldFileName,
+            ] : null,
+            'new_data' => $fileAction['new_file'] ? [
+                'persyaratan_id' => (int) $fileAction['persyaratan_id'],
+                'file_name' => $newFileName,
+            ] : null,
         ]);
     }
 
@@ -672,6 +1130,7 @@ class PengajuanSuratController extends Controller
             'pengajuan_submitted_admin' => 'Pengajuan Baru Masuk',
             'pengajuan_data_corrected' => 'Data Dikoreksi Admin',
             'pengajuan_status_changed' => 'Status Berubah',
+            'pengajuan_result_uploaded' => 'Surat Hasil Tersedia',
         ];
 
         $messages = [
@@ -679,6 +1138,7 @@ class PengajuanSuratController extends Controller
             'pengajuan_submitted_admin' => $data['message'] ?? 'Ada pengajuan surat baru yang menunggu diproses.',
             'pengajuan_data_corrected' => $data['message'] ?? 'Admin telah mengoreksi data pengajuan Anda.',
             'pengajuan_status_changed' => $data['message'] ?? 'Status pengajuan Anda telah berubah.',
+            'pengajuan_result_uploaded' => $data['message'] ?? 'Surat hasil pengajuan Anda telah tersedia untuk diunduh.',
         ];
 
         Notification::create([
@@ -716,13 +1176,59 @@ class PengajuanSuratController extends Controller
     }
 
     /**
-     * Sanitize an uploaded filename to avoid path separators or control characters in headers.
+     * Stream a private file as an attachment or inline preview for safe MIME types.
+     */
+    private function streamPrivateFile(
+        string $path,
+        string $filename,
+        ?string $storedMimeType,
+        bool $preview,
+    ): StreamedResponse {
+        $disk = Storage::disk('private');
+        abort_unless($disk->exists($path), 404);
+
+        $safeFilename = $this->sanitizeFilename($filename);
+        $detectedMime = $disk->mimeType($path) ?: $storedMimeType;
+        $headers = [
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($preview && is_string($detectedMime) && in_array($detectedMime, self::INLINE_PREVIEW_MIME_TYPES, true)) {
+            $headers['Content-Type'] = $detectedMime;
+
+            return $disk->response($path, $safeFilename, $headers, 'inline');
+        }
+
+        return $disk->download($path, $safeFilename, $headers);
+    }
+
+    /**
+     * Sanitize an uploaded filename to avoid path separators, control characters, or overlong names.
      */
     private function sanitizeFilename(string $filename): string
     {
         $clean = basename(str_replace(['\\', "\0", "\r", "\n"], ['/', '', '', ''], $filename));
+        $clean = preg_replace('/[\x00-\x1F\x7F";]/u', '', $clean) ?? '';
         $clean = trim(str_replace('/', '_', $clean));
 
-        return $clean !== '' ? $clean : 'berkas';
+        if ($clean === '' || $clean === '.' || $clean === '..') {
+            return 'berkas';
+        }
+
+        if (mb_strlen($clean, 'UTF-8') <= 255) {
+            return $clean;
+        }
+
+        $extension = pathinfo($clean, PATHINFO_EXTENSION);
+        $stem = pathinfo($clean, PATHINFO_FILENAME);
+
+        if ($extension !== '') {
+            $suffix = '.'.$extension;
+            $maxStemLength = max(1, 255 - mb_strlen($suffix, 'UTF-8'));
+
+            return mb_substr($stem, 0, $maxStemLength, 'UTF-8').$suffix;
+        }
+
+        return mb_substr($clean, 0, 255, 'UTF-8');
     }
 }

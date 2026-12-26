@@ -2,6 +2,10 @@
 import { ref, watch } from "vue";
 import { type Requirement, type SubmissionFile } from "../presentation";
 
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
+const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+
 const props = withDefaults(
     defineProps<{
         modelValue: Record<number, File>;
@@ -10,6 +14,7 @@ const props = withDefaults(
         errors?: Record<string, string | undefined>;
         disabled?: boolean;
         required?: boolean;
+        markRequired?: boolean;
         pengajuanId?: number;
     }>(),
     {
@@ -17,15 +22,18 @@ const props = withDefaults(
         errors: () => ({}),
         disabled: false,
         required: false,
+        markRequired: false,
     },
 );
 
 const emit = defineEmits<{
     "select-file": [id: number, file: File];
     "remove-file": [id: number];
+    "preview-file": [file: SubmissionFile];
 }>();
 
 const uploadFieldsRef = ref<HTMLElement | null>(null);
+const clientErrors = ref<Record<number, string>>({});
 
 watch(
     () => props.modelValue,
@@ -45,17 +53,48 @@ const findSavedFile = (requirementId: number): SubmissionFile | undefined => {
 };
 
 const getRequirementError = (requirementId: number): string | undefined => {
-    return props.errors[`berkas.${requirementId}`];
+    return clientErrors.value[requirementId] || props.errors[`berkas.${requirementId}`];
+};
+
+const isAllowedFile = (file: File): boolean => {
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const extensionValid = ALLOWED_EXTENSIONS.includes(extension);
+    const mimeValid = !file.type || ALLOWED_MIME_TYPES.includes(file.type);
+    return extensionValid && mimeValid;
+};
+
+const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
 const handleSelectFile = (requirementId: number, event: Event) => {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-        emit("select-file", requirementId, file);
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) {
+        return;
     }
+
+    if (!isAllowedFile(file)) {
+        clientErrors.value[requirementId] = "Format berkas tidak didukung. Gunakan PDF, JPG, atau PNG.";
+        input.value = "";
+        return;
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+        clientErrors.value[requirementId] = `Ukuran berkas melebihi batas maksimal 5 MB (${formatFileSize(file.size)}).`;
+        input.value = "";
+        return;
+    }
+
+    delete clientErrors.value[requirementId];
+    emit("select-file", requirementId, file);
 };
 
 const handleRemoveFile = (requirementId: number) => {
+    delete clientErrors.value[requirementId];
     emit("remove-file", requirementId);
 };
 </script>
@@ -69,7 +108,7 @@ const handleRemoveFile = (requirementId: number) => {
         >
             <label :for="`requirement-${requirement.id}`" class="block text-sm font-semibold text-neutral-900">
                 {{ requirement.name }}
-                <span v-if="required" aria-hidden="true" class="text-red-500">*</span>
+                <span v-if="required || markRequired" aria-hidden="true" class="ml-0.5 text-red-500">*</span>
             </label>
             <p :id="`requirement-${requirement.id}-helper`" class="mt-1 text-xs leading-5 text-neutral-500">
                 PDF, JPG, atau PNG. Maksimal 5 MB per berkas.
@@ -84,42 +123,62 @@ const handleRemoveFile = (requirementId: number) => {
                 :disabled="disabled"
                 :aria-invalid="Boolean(getRequirementError(requirement.id)) || undefined"
                 :aria-describedby="`requirement-${requirement.id}-helper${getRequirementError(requirement.id) ? ` requirement-${requirement.id}-error` : ''}`"
-                class="mt-3 block w-full min-w-0 max-w-full text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-4 file:py-3 file:text-sm file:font-semibold file:text-primary-700"
+                class="mt-3 block w-full min-w-0 max-w-full text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-4 file:py-3 file:text-sm file:font-semibold file:text-primary-700 hover:file:bg-primary-100"
                 @change="handleSelectFile(requirement.id, $event)"
             />
+
             <div
                 v-if="modelValue[requirement.id]"
-                class="mt-3 flex min-w-0 items-start justify-between gap-3 rounded-lg bg-primary-50 p-3"
+                class="mt-3 space-y-2 rounded-lg bg-primary-50 p-3"
             >
-                <p class="min-w-0 break-all text-sm text-primary-900">
-                    <span class="font-semibold">Berkas dipilih:</span>
-                    {{ modelValue[requirement.id].name }}
-                </p>
-                <button
-                    type="button"
-                    :disabled="disabled"
-                    class="shrink-0 rounded text-sm font-semibold text-red-700 hover:text-red-900 disabled:opacity-50"
-                    :aria-label="`Hapus pilihan berkas ${requirement.name}`"
-                    @click="handleRemoveFile(requirement.id)"
+                <div class="flex min-w-0 items-start justify-between gap-3">
+                    <p class="min-w-0 break-all text-sm text-primary-900">
+                        <span class="font-semibold">Berkas dipilih:</span>
+                        {{ modelValue[requirement.id].name }}
+                        <span class="ml-1 text-xs text-primary-700">({{ formatFileSize(modelValue[requirement.id].size) }})</span>
+                    </p>
+                    <button
+                        type="button"
+                        :disabled="disabled"
+                        class="shrink-0 rounded text-sm font-semibold text-red-700 hover:text-red-900 disabled:opacity-50"
+                        :aria-label="`Hapus pilihan berkas ${requirement.name}`"
+                        @click="handleRemoveFile(requirement.id)"
+                    >
+                        Hapus
+                    </button>
+                </div>
+                <p
+                    v-if="findSavedFile(requirement.id)"
+                    class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900"
                 >
-                    Hapus
-                </button>
+                    Akan mengganti berkas tersimpan saat disimpan
+                </p>
             </div>
+
             <div
                 v-if="findSavedFile(requirement.id)"
-                class="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
+                class="mt-3 flex min-w-0 flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 sm:flex-row sm:items-center sm:justify-between"
             >
-                <p class="min-w-0 break-all text-sm text-emerald-800">
-                    Berkas tersimpan: {{ findSavedFile(requirement.id)?.nama_asli }}
+                <p class="min-w-0 break-all text-sm text-emerald-900">
+                    <span class="font-semibold">Berkas tersimpan:</span>
+                    {{ findSavedFile(requirement.id)?.nama_asli }}
                 </p>
-                <a
-                    v-if="pengajuanId"
-                    :href="route('pengajuan.berkas', [pengajuanId, findSavedFile(requirement.id)?.id])"
-                    :aria-label="`Unduh berkas ${requirement.name}`"
-                    class="shrink-0 rounded-lg text-sm font-semibold text-primary-700 hover:text-primary-900"
-                >
-                    Unduh berkas
-                </a>
+                <div v-if="pengajuanId" class="flex shrink-0 flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        class="rounded-lg text-sm font-semibold text-primary-700 hover:text-primary-900"
+                        @click="emit('preview-file', findSavedFile(requirement.id)!)"
+                    >
+                        Pratinjau
+                    </button>
+                    <a
+                        :href="route('pengajuan.berkas', [pengajuanId, findSavedFile(requirement.id)?.id])"
+                        :aria-label="`Unduh berkas ${requirement.name}`"
+                        class="rounded-lg text-sm font-semibold text-primary-700 hover:text-primary-900"
+                    >
+                        Unduh berkas
+                    </a>
+                </div>
             </div>
             <p v-else-if="!modelValue[requirement.id]" class="mt-3 text-sm text-neutral-500">
                 Belum ada berkas dipilih.

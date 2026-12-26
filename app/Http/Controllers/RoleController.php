@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RoleRequest;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,8 @@ use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
+    private const CORE_ROLES = ['admin', 'warga'];
+
     /**
      * Display a listing of the resource.
      */
@@ -21,7 +24,7 @@ class RoleController extends Controller
         $query = Role::query()->withCount('users');
 
         if ($search !== '') {
-            $query->where('name', 'like', "%{$search}%");
+            SqlLike::whereContains($query, 'name', $search);
         }
 
         $roles = $query->latest()->paginate(10)->withQueryString();
@@ -67,8 +70,13 @@ class RoleController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Role $role): Response
+    public function edit(Role $role): Response|RedirectResponse
     {
+        if ($this->isCoreRole($role->name)) {
+            return redirect()->route('roles.index')
+                ->with('error', 'Peran inti sistem tidak dapat diubah.');
+        }
+
         return Inertia::render('Roles/Edit', [
             'role' => $role,
         ]);
@@ -82,7 +90,7 @@ class RoleController extends Controller
         $updated = DB::transaction(function () use ($request, $role): bool {
             $lockedRole = Role::query()->lockForUpdate()->findOrFail($role->getKey());
 
-            if (in_array($lockedRole->name, ['admin', 'warga'], true)) {
+            if ($this->isCoreRole($lockedRole->name)) {
                 return false;
             }
 
@@ -108,7 +116,7 @@ class RoleController extends Controller
         $deleted = DB::transaction(function () use ($role): bool {
             $lockedRole = Role::query()->lockForUpdate()->findOrFail($role->getKey());
 
-            if (in_array($lockedRole->name, ['admin', 'warga'], true) || $lockedRole->users()->exists()) {
+            if ($this->isCoreRole($lockedRole->name) || $lockedRole->users()->exists()) {
                 return false;
             }
 
@@ -124,5 +132,10 @@ class RoleController extends Controller
         }
 
         return redirect()->route('roles.index')->with('success', 'Peran berhasil dihapus.');
+    }
+
+    private function isCoreRole(string $name): bool
+    {
+        return in_array(mb_strtolower(trim($name)), self::CORE_ROLES, true);
     }
 }

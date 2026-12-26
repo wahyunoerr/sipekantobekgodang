@@ -20,6 +20,7 @@
                             v-model="form.name"
                             label="Nama Jenis Form"
                             placeholder="Masukkan nama jenis form"
+                            maxlength="100"
                             required
                             autofocus
                             :has-error="Boolean(form.errors.name)"
@@ -82,9 +83,6 @@ const submit = () => {
 
     form.put(route('jenis-forms.update', formType.value.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Jenis form berhasil diperbarui.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal memperbarui jenis form. Periksa kembali data Anda.'));
         },

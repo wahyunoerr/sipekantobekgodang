@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\JenisFormRequest;
 use App\Models\JenisForm;
+use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class JenisFormController extends Controller
         $query = JenisForm::query()->withCount('jenisSurats');
 
         if ($search !== '') {
-            $query->where('name', 'like', "%{$search}%");
+            SqlLike::whereContains($query, 'name', $search);
         }
 
         $formTypes = $query->latest()->paginate(10)->withQueryString();
@@ -45,6 +46,8 @@ class JenisFormController extends Controller
 
     public function show(JenisForm $formType): Response
     {
+        $formType->loadCount('jenisSurats');
+
         return Inertia::render('JenisForms/Show', [
             'jenisForm' => $formType,
         ]);

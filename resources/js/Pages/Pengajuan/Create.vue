@@ -24,56 +24,57 @@ interface LetterTypeDetail {
 const page = usePage();
 const letterType = computed(() => page.props.jenisSurat as LetterTypeDetail);
 const currentStep = ref(1);
-const wizardFormRef = ref<HTMLFormElement | null>(null);
+
+const stepKeys = ["biodata", "persyaratan", "tinjauan"] as const;
+const stepLabels = ["Biodata", "Persyaratan", "Tinjau"];
 
 const form = useForm({
     jenis_surat_id: letterType.value.id,
-    step: "biodata",
+    step: "biodata" as (typeof stepKeys)[number],
     data_pemohon: applicantData(),
     berkas: {} as Record<number, File>,
 });
 
-const stepLabels = ["Biodata", "Persyaratan", "Tinjau"];
 const isLastStep = computed(() => currentStep.value === 3);
 
-const goToNextStep = () => {
-    if (form.processing) {
+const missingBiodataLabels = computed(() => {
+    return applicantFields
+        .filter((field) => !field.optional && !form.data_pemohon[field.key]?.trim())
+        .map((field) => field.label);
+});
+
+const missingRequirementLabels = computed(() => {
+    return (letterType.value.persyaratans || [])
+        .filter((requirement) => !form.berkas[requirement.id])
+        .map((requirement) => requirement.name);
+});
+
+const goToStep = (stepNumber: number) => {
+    if (form.processing || stepNumber < 1 || stepNumber > 3) {
         return;
     }
 
-    const activeSection = wizardFormRef.value?.querySelector("section");
-    if (activeSection) {
-        const requiredFields = activeSection.querySelectorAll<
-            HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-        >("[required]");
+    currentStep.value = stepNumber;
+    form.step = stepKeys[stepNumber - 1];
+};
 
-        for (const field of requiredFields) {
-            if (!field.reportValidity()) {
-                return;
-            }
-        }
-    }
-
+const goToNextStep = () => {
     if (currentStep.value < 3) {
-        currentStep.value += 1;
+        goToStep(currentStep.value + 1);
     }
 };
 
 const goToPreviousStep = () => {
-    if (form.processing) {
-        return;
-    }
-
     if (currentStep.value > 1) {
-        currentStep.value -= 1;
+        goToStep(currentStep.value - 1);
     }
 };
 
 const focusErrorField = async (errorKey: string) => {
     if (errorKey.startsWith("data_pemohon")) {
-        currentStep.value = 1;
+        goToStep(1);
     } else if (errorKey.startsWith("berkas")) {
-        currentStep.value = 2;
+        goToStep(2);
     }
 
     await nextTick();
@@ -85,6 +86,7 @@ const submitDraft = () => {
         return;
     }
 
+    form.step = stepKeys[currentStep.value - 1];
     form.post(route("pengajuan.store"), {
         onError: (errors) => focusErrorField(Object.keys(errors)[0] || ""),
     });
@@ -121,7 +123,7 @@ const handleRemoveFile = (requirementId: number) => {
                         {{ letterType.name }}
                     </h1>
                     <p class="mt-2 text-sm leading-6 text-neutral-600">
-                        Lengkapi pengajuan. Anda dapat meninjaunya sebelum dikirim ke admin.
+                        Anda dapat menyimpan draf di setiap langkah dan melengkapinya nanti sebelum dikirim ke admin.
                     </p>
                 </div>
 
@@ -133,29 +135,34 @@ const handleRemoveFile = (requirementId: number) => {
                         v-for="(label, index) in stepLabels"
                         :key="label"
                         :aria-current="currentStep === index + 1 ? 'step' : undefined"
-                        class="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:text-left"
                     >
-                        <span
-                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold"
-                            :class="
-                                currentStep >= index + 1
-                                    ? 'bg-primary-600 text-white'
-                                    : 'bg-neutral-100 text-neutral-500'
-                            "
+                        <button
+                            type="button"
+                            :disabled="form.processing"
+                            class="flex w-full min-w-0 flex-col items-center gap-2 rounded-lg p-1.5 text-center transition hover:bg-neutral-50 disabled:opacity-60 sm:flex-row sm:text-left"
+                            @click="goToStep(index + 1)"
                         >
-                            {{ index + 1 }}
-                        </span>
-                        <span
-                            class="text-xs font-semibold sm:text-sm"
-                            :class="currentStep === index + 1 ? 'text-neutral-900' : 'text-neutral-500'"
-                        >
-                            {{ label }}
-                        </span>
+                            <span
+                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                                :class="
+                                    currentStep >= index + 1
+                                        ? 'bg-primary-600 text-white'
+                                        : 'bg-neutral-100 text-neutral-500'
+                                "
+                            >
+                                {{ index + 1 }}
+                            </span>
+                            <span
+                                class="text-xs font-semibold sm:text-sm"
+                                :class="currentStep === index + 1 ? 'text-neutral-900' : 'text-neutral-500'"
+                            >
+                                {{ label }}
+                            </span>
+                        </button>
                     </li>
                 </ol>
 
                 <form
-                    ref="wizardFormRef"
                     novalidate
                     :aria-busy="form.processing"
                     class="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-8"
@@ -185,13 +192,21 @@ const handleRemoveFile = (requirementId: number) => {
                     <section v-if="currentStep === 1">
                         <h2 class="text-xl font-semibold text-neutral-950">Biodata pemohon</h2>
                         <p class="mt-2 text-sm leading-6 text-neutral-600">
-                            Gunakan data sesuai identitas. Kolom bertanda * wajib dilengkapi.
+                            Gunakan data sesuai identitas. Kolom bertanda * wajib dilengkapi sebelum pengajuan dikirim ke admin, tetapi boleh disimpan sementara sebagai draf.
                         </p>
+                        <div
+                            v-if="missingBiodataLabels.length > 0"
+                            class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"
+                        >
+                            <span class="font-semibold">Belum diisi ({{ missingBiodataLabels.length }} kolom wajib):</span>
+                            {{ missingBiodataLabels.join(", ") }}
+                        </div>
                         <ApplicantFields
                             :model-value="form.data_pemohon"
                             :errors="form.errors"
                             :disabled="form.processing"
-                            required
+                            :required="false"
+                            mark-required
                             class="mt-6"
                             @update-field="handleUpdateField"
                         />
@@ -200,14 +215,22 @@ const handleRemoveFile = (requirementId: number) => {
                     <section v-else-if="currentStep === 2">
                         <h2 class="text-xl font-semibold text-neutral-950">Unggah persyaratan</h2>
                         <p class="mt-2 text-sm leading-6 text-neutral-600">
-                            Pastikan berkas jelas dan sesuai persyaratan yang diminta.
+                            Pastikan berkas jelas dan sesuai persyaratan yang diminta. Anda tetap bisa menyimpan draf meski berkas belum lengkap.
                         </p>
+                        <div
+                            v-if="missingRequirementLabels.length > 0"
+                            class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"
+                        >
+                            <span class="font-semibold">Berkas belum dipilih ({{ missingRequirementLabels.length }}):</span>
+                            {{ missingRequirementLabels.join(", ") }}
+                        </div>
                         <RequirementUploads
                             :model-value="form.berkas"
                             :requirements="letterType.persyaratans || []"
                             :errors="form.errors"
                             :disabled="form.processing"
-                            required
+                            :required="false"
+                            mark-required
                             class="mt-6"
                             @select-file="handleSelectFile"
                             @remove-file="handleRemoveFile"
@@ -217,8 +240,24 @@ const handleRemoveFile = (requirementId: number) => {
                     <section v-else>
                         <h2 class="text-xl font-semibold text-neutral-950">Tinjau pengajuan</h2>
                         <p class="mt-2 text-sm leading-6 text-neutral-600">
-                            Periksa kembali biodata dan berkas. Pengajuan akan disimpan sebagai draf terlebih dahulu.
+                            Periksa kembali biodata dan berkas. Pengajuan akan disimpan sebagai draf terlebih dahulu sebelum dikirim ke admin.
                         </p>
+
+                        <div
+                            v-if="missingBiodataLabels.length > 0 || missingRequirementLabels.length > 0"
+                            class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                        >
+                            <p class="font-semibold">Ringkasan kelengkapan sebelum pengiriman ke admin:</p>
+                            <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-5">
+                                <li v-if="missingBiodataLabels.length > 0">
+                                    Biodata wajib belum lengkap: {{ missingBiodataLabels.join(", ") }}
+                                </li>
+                                <li v-if="missingRequirementLabels.length > 0">
+                                    Berkas wajib belum dipilih: {{ missingRequirementLabels.join(", ") }}
+                                </li>
+                            </ul>
+                        </div>
+
                         <dl class="mt-6 grid gap-4 sm:grid-cols-2">
                             <div
                                 v-for="field in applicantFields"
@@ -249,28 +288,40 @@ const handleRemoveFile = (requirementId: number) => {
 
                     <UploadProgress v-if="form.progress" :progress="form.progress.percentage" class="mt-6" />
 
-                    <div class="mt-6 flex flex-col-reverse gap-3 border-t border-neutral-100 pt-5 sm:mt-8 sm:flex-row sm:justify-between sm:pt-6">
-                        <button
-                            v-if="currentStep > 1"
-                            type="button"
-                            :disabled="form.processing"
-                            class="btn-secondary w-full sm:w-auto"
-                            @click="goToPreviousStep"
-                        >
-                            Kembali
-                        </button>
-                        <span v-else />
+                    <div class="mt-6 flex flex-col-reverse gap-3 border-t border-neutral-100 pt-5 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
+                        <div class="flex flex-col-reverse gap-3 sm:flex-row">
+                            <button
+                                v-if="currentStep > 1"
+                                type="button"
+                                :disabled="form.processing"
+                                class="btn-secondary w-full sm:w-auto"
+                                @click="goToPreviousStep"
+                            >
+                                Kembali
+                            </button>
+                            <BaseButton
+                                v-if="!isLastStep"
+                                type="button"
+                                variant="outline"
+                                additional-class="w-full sm:w-auto"
+                                :disabled="form.processing"
+                                :is-loading="form.processing"
+                                @click="submitDraft"
+                            >
+                                {{ form.processing ? "Menyimpan draf..." : "Simpan Draf" }}
+                            </BaseButton>
+                        </div>
                         <BaseButton
                             type="submit"
                             additional-class="w-full sm:w-auto"
                             :disabled="form.processing"
-                            :is-loading="form.processing"
+                            :is-loading="form.processing && isLastStep"
                         >
                             {{
-                                form.processing
+                                form.processing && isLastStep
                                     ? "Menyimpan draf..."
                                     : isLastStep
-                                      ? "Simpan draf"
+                                      ? "Simpan Draf"
                                       : "Lanjut"
                             }}
                         </BaseButton>

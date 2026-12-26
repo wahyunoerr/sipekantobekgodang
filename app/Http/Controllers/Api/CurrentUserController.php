@@ -18,6 +18,7 @@ class CurrentUserController extends Controller
 
         return response()->json([
             ...$user->only(['id', 'uuid', 'name', 'email', 'email_verified_at']),
+            'has_nik' => filled($user->nik),
             'roles' => $user->getRoleNames()->all(),
         ]);
     }

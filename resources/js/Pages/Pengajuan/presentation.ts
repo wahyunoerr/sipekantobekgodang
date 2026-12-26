@@ -12,6 +12,23 @@ export interface ApplicantData {
     keterangan: string;
 }
 
+export interface KelurahanContact {
+    address?: string | null;
+    hours?: string | null;
+    phone?: string | null;
+    email?: string | null;
+}
+
+export const religionOptions: string[] = [
+    "Islam",
+    "Kristen Protestan",
+    "Katolik",
+    "Hindu",
+    "Buddha",
+    "Khonghucu",
+    "Lainnya",
+];
+
 interface ApplicantField {
     key: keyof ApplicantData;
     label: string;
@@ -23,13 +40,22 @@ interface ApplicantField {
     pattern?: string;
     fullWidth?: boolean;
     optional?: boolean;
+    options?: Array<{ value: string; label: string }>;
 }
 
 export const applicantFields: ApplicantField[] = [
     { key: "nama", label: "Nama lengkap", maxLength: 255, autocomplete: "name" },
     { key: "nik", label: "NIK", maxLength: 16, inputMode: "numeric", pattern: "[0-9]{16}" },
     { key: "nokk", label: "Nomor kartu keluarga", maxLength: 16, inputMode: "numeric", pattern: "[0-9]{16}" },
-    { key: "jenis_kelamin", label: "Jenis kelamin", kind: "select" },
+    {
+        key: "jenis_kelamin",
+        label: "Jenis kelamin",
+        kind: "select",
+        options: [
+            { value: "L", label: "Laki-laki" },
+            { value: "P", label: "Perempuan" },
+        ],
+    },
     {
         key: "alamat",
         label: "Alamat lengkap",
@@ -40,7 +66,12 @@ export const applicantFields: ApplicantField[] = [
     },
     { key: "tempat_lahir", label: "Tempat lahir", maxLength: 255 },
     { key: "tanggal_lahir", label: "Tanggal lahir", type: "date", autocomplete: "bday" },
-    { key: "agama", label: "Agama", maxLength: 100 },
+    {
+        key: "agama",
+        label: "Agama",
+        kind: "select",
+        options: religionOptions.map((religion) => ({ value: religion, label: religion })),
+    },
     { key: "pekerjaan", label: "Pekerjaan", maxLength: 255 },
     { key: "tujuan_surat", label: "Tujuan pengajuan surat", kind: "textarea", fullWidth: true, maxLength: 2000 },
     {
@@ -57,9 +88,14 @@ export const statusPresentation: Record<string, { label: string; classes: string
     draft: { label: "Draf", classes: "bg-neutral-100 text-neutral-700" },
     submitted: { label: "Dikirim", classes: "bg-blue-50 text-blue-700" },
     processing: { label: "Diproses", classes: "bg-amber-50 text-amber-800" },
+    revision: { label: "Perlu Revisi", classes: "bg-orange-50 text-orange-800" },
     approved: { label: "Disetujui", classes: "bg-emerald-50 text-emerald-800" },
     rejected: { label: "Ditolak", classes: "bg-red-50 text-red-700" },
 };
+
+export const statusLabels: Record<string, string> = Object.fromEntries(
+    Object.entries(statusPresentation).map(([key, value]) => [key, value.label]),
+);
 
 export interface Requirement {
     id: number;
@@ -71,6 +107,8 @@ export interface SubmissionFile {
     persyaratan_id: number;
     nama_asli: string;
     mime_type?: string;
+    created_at?: string;
+    deleted_at?: string | null;
     persyaratan?: Requirement;
 }
 
@@ -99,6 +137,7 @@ export const logActionLabels: Record<string, string> = {
     file_removed: "Berkas diganti/dihapus",
     submitted: "Dikirim ke admin",
     data_corrected: "Dikoreksi admin",
+    result_uploaded: "Surat jadi diunggah",
     deleted: "Dihapus",
 };
 
@@ -111,6 +150,7 @@ export const logActionColors: Record<string, string> = {
     file_removed: "bg-orange-50 text-orange-700 border-orange-100",
     submitted: "bg-primary-50 text-primary-700 border-primary-100",
     data_corrected: "bg-purple-50 text-purple-700 border-purple-100",
+    result_uploaded: "bg-sky-50 text-sky-700 border-sky-100",
     deleted: "bg-red-50 text-red-700 border-red-100",
 };
 
@@ -118,12 +158,15 @@ export interface Submission {
     id: number;
     uuid?: string;
     user_id?: number;
-    user?: { id: number; name: string; email?: string | null };
+    user?: { id: number; name: string; email?: string | null; nik?: string | null } | null;
     status: string;
     created_at?: string;
     submitted_at?: string | null;
     catatan_admin?: string | null;
     nomor_surat?: string | null;
+    hasil_surat_nama?: string | null;
+    hasil_surat_uploaded_at?: string | null;
+    result_uploader?: { id: number; name: string } | null;
     jenis_surat?: { id: number; name: string; persyaratans?: Requirement[] };
     data_pemohon?: Partial<ApplicantData>;
     berkas?: SubmissionFile[];
@@ -168,31 +211,120 @@ export function errorInputId(key: string): string {
     return "submission-errors";
 }
 
+const logFieldLabels: Record<string, string> = {
+    ...Object.fromEntries(applicantFields.map((field) => [field.key, field.label])),
+    status: "Status",
+    submitted_at: "Dikirim pada",
+    nomor_surat: "Nomor surat",
+    catatan_admin: "Catatan admin",
+    catatan_admin_present: "Catatan admin",
+    hasil_surat_nama: "Surat jadi",
+    hasil_surat_uploaded_at: "Surat jadi diunggah",
+    nama_asli: "Nama berkas",
+    persyaratan_nama: "Persyaratan",
+    replaced: "Mengganti Berkas Sebelumnya",
+    has_result_document: "Surat Jadi Tersedia",
+    step: "Langkah",
+    data_pemohon: "Biodata pemohon",
+    berkas: "Berkas persyaratan",
+};
+
+const hiddenLogKeys = new Set([
+    "file",
+    "data_pemohon",
+    "catatan_admin",
+    "persyaratan_id",
+    "pengajuan_surat_id",
+    "user_id",
+    "jenis_surat_id",
+    "hasil_surat_path",
+    "hasil_surat_uploaded_by",
+    "path",
+    "mime_type",
+    "size",
+]);
+
+export function mapChangedFieldLabel(fieldKey: string): string {
+    const normalizedKey = fieldKey.replace(/^data_pemohon\./, "");
+    return logFieldLabels[normalizedKey] ?? normalizedKey.replace(/_/g, " ");
+}
+
+function formatLogValue(value: unknown): string {
+    if (value === null || value === undefined || value === "") {
+        return "—";
+    }
+    if (typeof value === "boolean") {
+        return value ? "Ya" : "Tidak";
+    }
+    if (Array.isArray(value)) {
+        const items = value
+            .map((item) => formatLogValue(item))
+            .filter((item) => item !== "");
+        return items.length > 0 ? items.join(", ") : "—";
+    }
+    if (typeof value === "object") {
+        const entries: string[] = [];
+        for (const [nestedKey, nestedValue] of Object.entries(value as Record<string, unknown>)) {
+            if (hiddenLogKeys.has(nestedKey)) {
+                continue;
+            }
+            const formattedNestedValue = formatLogValue(nestedValue);
+            if (!formattedNestedValue) {
+                continue;
+            }
+            const nestedLabel = logFieldLabels[nestedKey] ?? nestedKey.replace(/_/g, " ");
+            entries.push(`${nestedLabel}: ${formattedNestedValue}`);
+        }
+        return entries.join("; ");
+    }
+
+    return String(value);
+}
+
 export function formatLogData(data: Record<string, unknown> | null): string {
-    if (!data) return "—";
+    if (!data) return "";
 
     const lines: string[] = [];
     for (const [key, value] of Object.entries(data)) {
-        if (key === "changed_fields" && Array.isArray(value)) {
-            lines.push(`  Kolom berubah: ${value.join(", ")}`);
-        } else if (key === "catatan_admin_present") {
-            lines.push(`  Catatan admin: ${value ? "Ada" : "Tidak ada"}`);
-        } else if (key === "persyaratan_id") {
-            lines.push(`  ID Persyaratan: ${value}`);
-        } else if (key === "file" || key === "data_pemohon" || key === "catatan_admin") {
+        if (hiddenLogKeys.has(key)) {
             continue;
+        }
+
+        if (key === "changed_fields" && Array.isArray(value)) {
+            const labels = value.map((field) => mapChangedFieldLabel(String(field)));
+            lines.push(`Kolom berubah: ${labels.join(", ")}`);
+        } else if (key === "catatan_admin_present") {
+            lines.push(`Catatan admin: ${value ? "Ada" : "Tidak ada"}`);
+        } else if (key === "status") {
+            const rawStatus = String(value ?? "");
+            lines.push(`Status: ${statusLabels[rawStatus] ?? rawStatus}`);
+        } else if (key === "submitted_at" || key === "hasil_surat_uploaded_at") {
+            lines.push(`${logFieldLabels[key]}: ${formatSubmissionDate(String(value ?? ""), true)}`);
+        } else if (key === "step") {
+            const stepMap: Record<string, string> = {
+                biodata: "Biodata",
+                persyaratan: "Persyaratan",
+                tinjauan: "Tinjau",
+            };
+            const rawStep = String(value ?? "");
+            lines.push(`Langkah: ${stepMap[rawStep] ?? rawStep}`);
         } else {
-            const label =
-                key === "status"
-                    ? "Status"
-                    : key === "submitted_at"
-                      ? "Dikirim pada"
-                      : key === "nomor_surat"
-                        ? "Nomor surat"
-                        : key;
-            lines.push(`  ${label}: ${value ?? "—"}`);
+            const label = logFieldLabels[key] ?? key.replace(/_/g, " ");
+            const formattedValue = formatLogValue(value);
+            if (value !== null && typeof value === "object" && !Array.isArray(value) && !formattedValue) {
+                continue;
+            }
+            lines.push(`${label}: ${formattedValue || "—"}`);
         }
     }
 
-    return lines.length > 0 ? lines.join("\n") : "—";
+    return lines.join("\n");
+}
+
+export function getTodayIsoDate(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
 }

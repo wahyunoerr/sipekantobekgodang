@@ -7,11 +7,6 @@
     encode zstd gzip
 
     route {
-        @websocket {
-            header Connection *Upgrade*
-            header Upgrade websocket
-        }
-        reverse_proxy @websocket 127.0.0.1:8080
         reverse_proxy 127.0.0.1:8001
     }
 }

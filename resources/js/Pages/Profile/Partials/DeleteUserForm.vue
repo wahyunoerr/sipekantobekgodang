@@ -6,6 +6,9 @@
                 Setelah akun Anda dihapus, seluruh data dan sumber daya di dalamnya akan dihapus secara permanen.
                 Sebelum menghapus akun, pastikan Anda telah mengunduh informasi penting yang ingin disimpan.
             </p>
+            <p class="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs leading-5 text-neutral-600">
+                Catatan: akun yang masih memiliki arsip pengajuan surat atau merupakan akun admin terakhir tidak dapat dihapus.
+            </p>
         </header>
 
         <BaseButton type="button" variant="danger" @click="confirmUserDeletion">

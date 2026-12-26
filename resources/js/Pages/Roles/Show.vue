@@ -1,10 +1,10 @@
 <template>
     <div>
-        <Head title="Detail Role" />
+        <Head title="Detail Peran" />
 
         <AuthenticatedLayout>
             <template #header>
-                <h1 class="section-title">Detail Role</h1>
+                <h1 class="section-title">Detail Peran</h1>
             </template>
 
             <template #description>
@@ -15,10 +15,10 @@
                 <div class="card-base p-6 sm:p-8">
                     <dl class="space-y-4">
                         <div>
-                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Nama Role</dt>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Nama Peran</dt>
                             <dd class="mt-2 flex items-center gap-2">
                                 <span class="text-2xl font-bold text-neutral-900">{{ role.name }}</span>
-                                <span v-if="isCoreRole" class="badge-primary">Role Inti</span>
+                                <span v-if="isCoreRole" class="badge-primary">Peran Inti</span>
                             </dd>
                         </div>
                         <div v-if="typeof role.users_count === 'number'">
@@ -34,7 +34,7 @@
                             Kembali
                         </Link>
                         <Link v-if="!isCoreRole" :href="route('roles.edit', role.id)" class="btn-primary text-center">
-                            Ubah Role
+                            Ubah Peran
                         </Link>
                     </div>
                 </div>

@@ -52,6 +52,10 @@
                             <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Pekerjaan</dt>
                             <dd class="mt-1 text-sm font-medium text-neutral-900">{{ user.pekerjaan || 'Belum diisi' }}</dd>
                         </div>
+                        <div v-if="typeof user.pengajuans_count === 'number'">
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Riwayat Pengajuan</dt>
+                            <dd class="mt-1 text-sm font-medium text-neutral-900">{{ user.pengajuans_count }} pengajuan</dd>
+                        </div>
                         <div class="sm:col-span-2">
                             <dt class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Alamat</dt>
                             <dd class="mt-1 text-sm font-medium text-neutral-900">{{ user.alamat || 'Belum diisi' }}</dd>
@@ -94,6 +98,7 @@ interface UserDetail {
     tanggal_lahir?: string | null;
     agama?: string | null;
     pekerjaan?: string | null;
+    pengajuans_count?: number;
     roles?: RoleSummary[];
 }
 
@@ -106,7 +111,7 @@ const page = usePage<UsersShowProps>();
 const user = computed(() => page.props.user);
 
 const primaryRoleName = computed(() => {
-    return user.value?.roles && user.value.roles.length > 0 ? user.value.roles[0].name : 'Tanpa Role';
+    return user.value?.roles && user.value.roles.length > 0 ? user.value.roles[0].name : 'Tanpa Peran';
 });
 
 const roleBadgeClass = computed(() => {
@@ -130,7 +135,8 @@ const formatGender = (gender?: string | null) => {
 
 const formatDate = (dateString?: string | null) => {
     if (!dateString) return 'Belum diisi';
-    const parsedDate = new Date(dateString);
+    const normalizedDate = /^\d{4}-\d{2}-\d{2}$/.test(dateString) ? `${dateString}T12:00:00` : dateString;
+    const parsedDate = new Date(normalizedDate);
     if (Number.isNaN(parsedDate.getTime())) return 'Belum diisi';
     return parsedDate.toLocaleDateString('id-ID', {
         day: 'numeric',

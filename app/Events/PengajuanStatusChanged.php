@@ -33,14 +33,6 @@ class PengajuanStatusChanged implements ShouldBroadcast
 
     public function broadcastWith(): array
     {
-        $statusLabels = [
-            'draft' => 'Draf',
-            'submitted' => 'Dikirim',
-            'processing' => 'Diproses',
-            'approved' => 'Disetujui',
-            'rejected' => 'Ditolak',
-        ];
-
         return [
             'pengajuan_id' => $this->application->id,
             'pengajuan_uuid' => $this->application->uuid,
@@ -48,8 +40,8 @@ class PengajuanStatusChanged implements ShouldBroadcast
             'jenis_surat' => $this->application->jenisSurat?->name,
             'old_status' => $this->oldStatus,
             'new_status' => $this->newStatus,
-            'old_status_label' => $statusLabels[$this->oldStatus] ?? $this->oldStatus,
-            'new_status_label' => $statusLabels[$this->newStatus] ?? $this->newStatus,
+            'old_status_label' => PengajuanSurat::STATUS_LABELS[$this->oldStatus] ?? $this->oldStatus,
+            'new_status_label' => PengajuanSurat::STATUS_LABELS[$this->newStatus] ?? $this->newStatus,
             'catatan_admin' => $this->application->catatan_admin,
             'timestamp' => now()->toISOString(),
         ];

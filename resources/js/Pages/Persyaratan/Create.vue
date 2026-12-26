@@ -20,6 +20,7 @@
                             v-model="form.name"
                             label="Nama Persyaratan"
                             placeholder="Contoh: Fotokopi KTP"
+                            maxlength="100"
                             required
                             autofocus
                             :has-error="Boolean(form.errors.name)"
@@ -68,9 +69,6 @@ const submit = () => {
 
     form.post(route('persyaratan.store'), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Persyaratan berhasil ditambahkan.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menambahkan persyaratan. Periksa kembali data Anda.'));
         },

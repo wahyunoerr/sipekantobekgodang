@@ -1,7 +1,5 @@
 <?php
 
-use App\Events\PengajuanStatusChanged;
-use App\Listeners\SendStatusNotification;
 use App\Mail\PengajuanStatusMail;
 use App\Models\BerkasPengajuan;
 use App\Models\JenisForm;
@@ -11,6 +9,7 @@ use App\Models\PengajuanSurat;
 use App\Models\Persyaratan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -162,8 +161,11 @@ test('submitting different letter types starting with Surat generates unique let
     expect($admin->fresh()->unread_notifications_count)->toBe(2);
 });
 
-test('status notification listener creates readable user notification and renders letter type name in email', function () {
+test('status email mailable renders immutable snapshot and respects default queue connection', function () {
     Mail::fake();
+
+    expect(file_exists(app_path('Listeners/SendStatusNotification.php')))->toBeFalse()
+        ->and(class_uses_recursive(PengajuanStatusMail::class))->not->toContain(SerializesModels::class);
 
     $resident = makeResidentAccount();
     $letterType = makeLetterType('Surat Keterangan Domisili');
@@ -175,18 +177,48 @@ test('status notification listener creates readable user notification and render
         'nomor_surat' => 'SKD-1/2026/001',
     ]);
 
-    $listener = new SendStatusNotification;
-    $listener->handle(new PengajuanStatusChanged($application, 'processing', 'approved'));
+    config(['queue.default' => 'sync']);
+    $syncMail = new PengajuanStatusMail(
+        recipientName: $resident->name,
+        applicationId: $application->id,
+        jenisSuratName: $letterType->name,
+        nomorSurat: $application->nomor_surat,
+        adminNote: 'Sudah lengkap.',
+        oldStatus: 'processing',
+        newStatus: 'approved',
+    );
 
-    expect($resident->fresh()->unread_notifications_count)->toBe(1);
+    expect($syncMail->connection)->toBeNull()
+        ->and($syncMail->queue)->toBeNull();
 
-    $notification = $resident->notifications()->firstOrFail();
-    $mailable = new PengajuanStatusMail($notification, $application);
-    $rendered = $mailable->render();
+    config(['queue.default' => 'database']);
+    $databaseMail = new PengajuanStatusMail(
+        recipientName: $resident->name,
+        applicationId: $application->id,
+        jenisSuratName: $letterType->name,
+        nomorSurat: $application->nomor_surat,
+        adminNote: 'Sudah lengkap.',
+        oldStatus: 'processing',
+        newStatus: 'approved',
+    );
 
-    expect($rendered)
-        ->toContain('Surat Keterangan Domisili')
-        ->toContain('SKD-1/2026/001');
+    Mail::to($resident->email)->queue($databaseMail);
+
+    // Mutating the record after constructing the mailable must not change rendered snapshot data.
+    $application->update(['nomor_surat' => 'SKD-1/2026/999', 'status' => 'rejected']);
+
+    expect($resident->fresh()->unread_notifications_count)->toBe(0);
+
+    Mail::assertQueued(PengajuanStatusMail::class, function (PengajuanStatusMail $mailable) use ($resident): bool {
+        $rendered = $mailable->render();
+
+        return $mailable->hasTo($resident->email)
+            && $mailable->connection === 'database'
+            && $mailable->queue === 'notifications'
+            && str_contains($rendered, 'Surat Keterangan Domisili')
+            && str_contains($rendered, 'SKD-1/2026/001')
+            && ! str_contains($rendered, 'SKD-1/2026/999');
+    });
 });
 
 test('registered resident automatically receives warga role', function () {
@@ -525,7 +557,8 @@ test('sanctum api user endpoint omits resident identity PII fields', function ()
     $this->actingAs($resident, 'sanctum')
         ->getJson('/api/user')
         ->assertOk()
-        ->assertJsonStructure(['id', 'uuid', 'name', 'email', 'email_verified_at', 'roles'])
+        ->assertJsonStructure(['id', 'uuid', 'name', 'email', 'email_verified_at', 'has_nik', 'roles'])
+        ->assertJsonPath('has_nik', true)
         ->assertJsonMissingPath('nik')
         ->assertJsonMissingPath('nokk')
         ->assertJsonMissingPath('alamat');
@@ -544,7 +577,10 @@ test('bootstrap credential override file is absent and CI deploy workflow enforc
         ->toContain('--password-stdin')
         ->toContain('type=sha,format=long,prefix=')
         ->toContain('environment: staging')
+        ->toContain('environment: production')
         ->toContain('concurrency:')
-        ->toContain('docker logout')
-        ->toContain('IMAGE_TAG=${IMAGE_TAG} docker compose pull app worker scheduler');
+        ->toContain("trap 'docker logout \${REGISTRY} >/dev/null 2>&1 || true' EXIT")
+        ->toContain('cd /opt/apps/sipekantobekgodang')
+        ->toContain('APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler caddy')
+        ->toContain('APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler caddy');
 });

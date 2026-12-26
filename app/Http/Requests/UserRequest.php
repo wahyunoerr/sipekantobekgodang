@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules;
 
 class UserRequest extends FormRequest
 {
@@ -50,8 +51,8 @@ class UserRequest extends FormRequest
             ? User::query()->where('uuid', $this->route('uuid'))->first(['id', 'nik'])
             : null;
         $userId = $targetUser?->id;
-        $biodataRequirement = $this->isMethod('post') ? 'required' : 'nullable';
         $isAdminRole = $this->input('role') === 'admin';
+        $biodataRequirement = ($this->isMethod('post') && ! $isAdminRole) ? 'required' : 'nullable';
         $hasExistingNik = $targetUser !== null && filled($targetUser->nik);
         $hasEmail = filled($this->input('email'));
         $nikRequirement = (! $isAdminRole && ! $hasEmail && (! $hasExistingNik || $this->exists('nik')))
@@ -67,19 +68,19 @@ class UserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId),
             ],
-            'password' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
-            'role' => 'required|string|exists:roles,name',
+            'password' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', Rules\Password::defaults()],
+            'role' => ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
             'nik' => [$nikRequirement, 'digits:16', Rule::unique('users', 'nik')->ignore($userId)],
             'nokk' => [$biodataRequirement, 'digits:16'],
-            'alamat' => [$biodataRequirement, 'string'],
-            'foto' => 'nullable|string',
+            'alamat' => [$biodataRequirement, 'string', 'max:2000'],
+            'foto' => 'nullable|string|max:255',
             'jenis_kelamin' => [$biodataRequirement, 'in:L,P'],
-            'fotocopy_kk' => 'nullable|string',
-            'fotocopy_ktp' => 'nullable|string',
-            'tempat_lahir' => [$biodataRequirement, 'string'],
+            'fotocopy_kk' => 'nullable|string|max:255',
+            'fotocopy_ktp' => 'nullable|string|max:255',
+            'tempat_lahir' => [$biodataRequirement, 'string', 'max:255'],
             'tanggal_lahir' => [$biodataRequirement, 'date', 'before_or_equal:today'],
-            'agama' => [$biodataRequirement, 'string'],
-            'pekerjaan' => [$biodataRequirement, 'string'],
+            'agama' => [$biodataRequirement, 'string', 'max:255'],
+            'pekerjaan' => [$biodataRequirement, 'string', 'max:255'],
         ];
     }
 
@@ -113,20 +114,27 @@ class UserRequest extends FormRequest
             'nokk.digits' => 'No KK harus terdiri dari 16 angka.',
             'alamat.required' => 'Alamat wajib diisi.',
             'alamat.string' => 'Alamat harus berupa teks.',
+            'alamat.max' => 'Alamat tidak boleh lebih dari 2000 karakter.',
             'foto.string' => 'Foto harus berupa teks.',
+            'foto.max' => 'Path foto tidak boleh lebih dari 255 karakter.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib diisi.',
             'jenis_kelamin.in' => 'Jenis kelamin tidak valid.',
             'fotocopy_kk.string' => 'Fotocopy KK harus berupa teks.',
+            'fotocopy_kk.max' => 'Path fotocopy KK tidak boleh lebih dari 255 karakter.',
             'fotocopy_ktp.string' => 'Fotocopy KTP harus berupa teks.',
+            'fotocopy_ktp.max' => 'Path fotocopy KTP tidak boleh lebih dari 255 karakter.',
             'tempat_lahir.required' => 'Tempat lahir wajib diisi.',
             'tempat_lahir.string' => 'Tempat lahir harus berupa teks.',
+            'tempat_lahir.max' => 'Tempat lahir tidak boleh lebih dari 255 karakter.',
             'tanggal_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tanggal_lahir.date' => 'Tanggal lahir tidak valid.',
             'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
             'agama.required' => 'Agama wajib diisi.',
             'agama.string' => 'Agama harus berupa teks.',
+            'agama.max' => 'Agama tidak boleh lebih dari 255 karakter.',
             'pekerjaan.required' => 'Pekerjaan wajib diisi.',
             'pekerjaan.string' => 'Pekerjaan harus berupa teks.',
+            'pekerjaan.max' => 'Pekerjaan tidak boleh lebih dari 255 karakter.',
         ];
     }
 }

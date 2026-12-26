@@ -68,6 +68,11 @@ class User extends Authenticatable
         return $this->hasMany(PengajuanSurat::class);
     }
 
+    public function homeRouteName(): string
+    {
+        return $this->hasRole('admin') ? 'dashboard' : 'pengajuan.riwayat';
+    }
+
     public function sendPasswordResetNotification($token): void
     {
         $this->notifyViaChannels(new ResetPasswordNotification($token));

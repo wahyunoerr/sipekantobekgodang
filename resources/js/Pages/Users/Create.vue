@@ -32,7 +32,7 @@
                                 name="email"
                                 type="email"
                                 v-model="form.email"
-                                :label="isAdminRole ? 'Alamat Email' : 'Email (opsional bila NIK diisi)'"
+                                :label="isAdminRole ? 'Alamat Email' : 'Alamat Email (opsional)'"
                                 :placeholder="isAdminRole ? 'nama@email.com' : 'nama@email.com (boleh dikosongkan)'"
                                 :required="isAdminRole"
                                 autocomplete="email"
@@ -42,7 +42,7 @@
 
                             <div class="mb-4">
                                 <label for="role" class="label-base">
-                                    Role <span class="ml-0.5 text-red-500">*</span>
+                                    Peran <span class="ml-0.5 text-red-500">*</span>
                                 </label>
                                 <select
                                     id="role"
@@ -52,7 +52,7 @@
                                     class="input-base mt-1"
                                     :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.role) }"
                                 >
-                                    <option value="" disabled>Pilih role pengguna</option>
+                                    <option value="" disabled>Pilih peran pengguna</option>
                                     <option v-for="role in roles" :key="role.id" :value="role.name">
                                         {{ role.name }}
                                     </option>
@@ -64,17 +64,17 @@
 
                             <div class="mb-4">
                                 <label for="jenis_kelamin" class="label-base">
-                                    Jenis Kelamin <span class="ml-0.5 text-red-500">*</span>
+                                    Jenis Kelamin <span v-if="!isAdminRole" class="ml-0.5 text-red-500">*</span>
                                 </label>
                                 <select
                                     id="jenis_kelamin"
                                     name="jenis_kelamin"
                                     v-model="form.jenis_kelamin"
-                                    required
+                                    :required="!isAdminRole"
                                     class="input-base mt-1"
                                     :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.jenis_kelamin) }"
                                 >
-                                    <option value="" disabled>Pilih jenis kelamin</option>
+                                    <option value="" :disabled="!isAdminRole">Pilih jenis kelamin</option>
                                     <option value="L">Laki-laki</option>
                                     <option value="P">Perempuan</option>
                                 </select>
@@ -87,9 +87,9 @@
                                 id="nik"
                                 name="nik"
                                 v-model="form.nik"
-                                label="NIK"
+                                :label="isAdminRole ? 'NIK (opsional)' : 'NIK'"
                                 placeholder="16 digit NIK"
-                                required
+                                :required="!isAdminRole"
                                 inputmode="numeric"
                                 maxlength="16"
                                 :has-error="Boolean(form.errors.nik)"
@@ -102,9 +102,9 @@
                                 id="nokk"
                                 name="nokk"
                                 v-model="form.nokk"
-                                label="Nomor KK"
+                                :label="isAdminRole ? 'Nomor KK (opsional)' : 'Nomor KK'"
                                 placeholder="16 digit nomor KK"
-                                required
+                                :required="!isAdminRole"
                                 inputmode="numeric"
                                 maxlength="16"
                                 :has-error="Boolean(form.errors.nokk)"
@@ -117,9 +117,9 @@
                                 id="tempat_lahir"
                                 name="tempat_lahir"
                                 v-model="form.tempat_lahir"
-                                label="Tempat Lahir"
+                                :label="isAdminRole ? 'Tempat Lahir (opsional)' : 'Tempat Lahir'"
                                 placeholder="Masukkan tempat lahir"
-                                required
+                                :required="!isAdminRole"
                                 :has-error="Boolean(form.errors.tempat_lahir)"
                                 :error-message="form.errors.tempat_lahir"
                             />
@@ -129,30 +129,43 @@
                                 name="tanggal_lahir"
                                 type="date"
                                 v-model="form.tanggal_lahir"
-                                label="Tanggal Lahir"
-                                required
+                                :label="isAdminRole ? 'Tanggal Lahir (opsional)' : 'Tanggal Lahir'"
+                                :required="!isAdminRole"
+                                :max="todayIsoDate"
                                 :has-error="Boolean(form.errors.tanggal_lahir)"
                                 :error-message="form.errors.tanggal_lahir"
                             />
 
-                            <BaseInput
-                                id="agama"
-                                name="agama"
-                                v-model="form.agama"
-                                label="Agama"
-                                placeholder="Contoh: Islam"
-                                required
-                                :has-error="Boolean(form.errors.agama)"
-                                :error-message="form.errors.agama"
-                            />
+                            <div class="mb-4">
+                                <label for="agama" class="label-base">
+                                    {{ isAdminRole ? 'Agama (opsional)' : 'Agama' }}
+                                    <span v-if="!isAdminRole" class="ml-0.5 text-red-500">*</span>
+                                </label>
+                                <select
+                                    id="agama"
+                                    name="agama"
+                                    v-model="form.agama"
+                                    :required="!isAdminRole"
+                                    class="input-base mt-1"
+                                    :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.agama) }"
+                                >
+                                    <option value="">Pilih agama</option>
+                                    <option v-for="religion in religionOptions" :key="religion" :value="religion">
+                                        {{ religion }}
+                                    </option>
+                                </select>
+                                <p v-if="form.errors.agama" class="mt-1 text-xs text-red-600">
+                                    {{ form.errors.agama }}
+                                </p>
+                            </div>
 
                             <BaseInput
                                 id="pekerjaan"
                                 name="pekerjaan"
                                 v-model="form.pekerjaan"
-                                label="Pekerjaan"
+                                :label="isAdminRole ? 'Pekerjaan (opsional)' : 'Pekerjaan'"
                                 placeholder="Masukkan pekerjaan"
-                                required
+                                :required="!isAdminRole"
                                 :has-error="Boolean(form.errors.pekerjaan)"
                                 :error-message="form.errors.pekerjaan"
                             />
@@ -186,14 +199,14 @@
 
                         <div>
                             <label for="alamat" class="label-base">
-                                Alamat <span class="ml-0.5 text-red-500">*</span>
+                                Alamat <span v-if="!isAdminRole" class="ml-0.5 text-red-500">*</span>
                             </label>
                             <textarea
                                 id="alamat"
                                 name="alamat"
                                 v-model="form.alamat"
                                 rows="3"
-                                required
+                                :required="!isAdminRole"
                                 placeholder="Masukkan alamat lengkap sesuai domisili"
                                 class="input-base mt-1"
                                 :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': Boolean(form.errors.alamat) }"
@@ -228,8 +241,9 @@ import BaseButton from '@/Components/ui/BaseButton.vue';
 import BaseInput from '@/Components/ui/BaseInput.vue';
 import { toast } from '@/composables/useToast';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { getTodayIsoDate, religionOptions } from '@/Pages/Pengajuan/presentation';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 
 interface RoleOption {
     id: number;
@@ -245,6 +259,11 @@ const page = usePage<UsersCreateProps>();
 const roles = computed(() => page.props.roles ?? []);
 const passwordConfirmation = ref('');
 const passwordConfirmationError = ref('');
+const todayIsoDate = ref<string | undefined>(undefined);
+
+onMounted(() => {
+    todayIsoDate.value = getTodayIsoDate();
+});
 
 const form = useForm({
     name: '',
@@ -276,16 +295,20 @@ const submit = () => {
     if (form.password !== passwordConfirmation.value) {
         passwordConfirmationError.value = 'Konfirmasi kata sandi tidak cocok.';
         toast.error('Konfirmasi kata sandi tidak cocok.');
+        nextTick(() => document.getElementById('password_confirmation')?.focus());
         return;
     }
 
     form.post(route('users.store'), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Pengguna baru berhasil ditambahkan.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menyimpan pengguna. Periksa kembali data Anda.'));
+            nextTick(() => {
+                const firstKey = Object.keys(errors)[0];
+                if (firstKey) {
+                    document.getElementById(firstKey)?.focus();
+                }
+            });
         },
     });
 };

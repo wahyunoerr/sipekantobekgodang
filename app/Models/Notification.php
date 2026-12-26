@@ -35,9 +35,11 @@ class Notification extends Model
         return $this->morphTo();
     }
 
-    public function markAsRead()
+    public function markAsRead(): void
     {
-        $this->update(['read_at' => now()]);
+        if ($this->read_at === null) {
+            $this->update(['read_at' => now()]);
+        }
     }
 
     public function scopeUnread($query)

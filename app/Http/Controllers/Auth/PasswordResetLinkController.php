@@ -29,23 +29,25 @@ class PasswordResetLinkController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'email' => 'required|email',
-        ]);
-
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
-
-        if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+        if ($request->has('email') && is_string($request->input('email'))) {
+            $request->merge([
+                'email' => mb_strtolower(trim($request->input('email'))),
+            ]);
         }
 
-        throw ValidationException::withMessages([
-            'email' => [trans($status)],
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
         ]);
+
+        // Always return the same generic status message to prevent email enumeration.
+        Password::sendResetLink(['email' => $validated['email']]);
+
+        return back()->with(
+            'status',
+            'Jika alamat email tersebut terdaftar, tautan pengaturan ulang kata sandi telah dikirimkan.',
+        );
     }
 }

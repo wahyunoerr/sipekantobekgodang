@@ -11,15 +11,7 @@ COPY resources/css ./resources/css
 COPY resources/views ./resources/views
 
 ARG VITE_APP_NAME="SIPEKANTO BEK GODANG"
-ARG VITE_REVERB_APP_KEY=""
-ARG VITE_REVERB_HOST=""
-ARG VITE_REVERB_PORT="443"
-ARG VITE_REVERB_SCHEME="https"
-ENV VITE_APP_NAME=$VITE_APP_NAME \
-    VITE_REVERB_APP_KEY=$VITE_REVERB_APP_KEY \
-    VITE_REVERB_HOST=$VITE_REVERB_HOST \
-    VITE_REVERB_PORT=$VITE_REVERB_PORT \
-    VITE_REVERB_SCHEME=$VITE_REVERB_SCHEME
+ENV VITE_APP_NAME=$VITE_APP_NAME
 
 RUN npm run build
 
@@ -36,6 +28,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN docker-php-ext-install pdo_mysql pdo_pgsql zip bcmath gd intl exif pcntl opcache
 
 RUN pecl install redis && docker-php-ext-enable redis
+
+RUN printf '%s\n' \
+        'upload_max_filesize=6M' \
+        'post_max_size=32M' \
+        'max_file_uploads=20' \
+        'memory_limit=256M' \
+        'expose_php=Off' \
+        > /usr/local/etc/php/conf.d/uploads.ini
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
@@ -61,7 +61,9 @@ ENV APP_ENV=production APP_DEBUG=false
 
 COPY . .
 
+RUN rm -rf ./bootstrap/ssr
 COPY --from=frontend /var/www/sipekantobekgodang/public/build ./public/build
+COPY --from=frontend /var/www/sipekantobekgodang/bootstrap/ssr ./bootstrap/ssr
 
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
@@ -71,7 +73,7 @@ RUN mkdir -p storage/app/private storage/app/public storage/app/caddy-data stora
     && chmod -R 775 storage bootstrap/cache \
     && chmod 700 storage/app/private
 
-EXPOSE 8001 8080
+EXPOSE 8001
 
 USER www-data
 

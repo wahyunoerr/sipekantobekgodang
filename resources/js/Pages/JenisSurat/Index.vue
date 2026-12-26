@@ -51,8 +51,62 @@
                     </Link>
                 </div>
 
+                <div class="space-y-3 md:hidden">
+                    <div
+                        v-if="letterTypes.length === 0"
+                        class="card-base px-5 py-10 text-center text-sm text-neutral-500"
+                    >
+                        Tidak ada jenis surat yang ditemukan. Coba ubah kata kunci pencarian Anda.
+                    </div>
+                    <article
+                        v-for="(letterType, index) in letterTypes"
+                        :key="`mobile-${letterType.id}`"
+                        class="card-base space-y-3 p-4"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-semibold text-neutral-900">{{ letterType.name }}</p>
+                                <p class="mt-0.5 text-xs text-neutral-500">
+                                    #{{ getRowNumber(index) }} · {{ letterType.form?.name || '-' }}
+                                </p>
+                            </div>
+                            <span class="badge-neutral shrink-0">{{ letterType.pengajuans_count ?? 0 }} pengajuan</span>
+                        </div>
+                        <div
+                            v-if="letterType.persyaratans && letterType.persyaratans.length > 0"
+                            class="flex flex-wrap gap-1.5"
+                        >
+                            <span
+                                v-for="requirement in letterType.persyaratans"
+                                :key="requirement.id"
+                                class="badge-primary"
+                            >
+                                {{ requirement.name }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+                            <Link :href="route('jenis-surats.show', letterType.id)" class="btn-secondary btn-sm">Detail</Link>
+                            <Link :href="route('jenis-surats.edit', letterType.id)" class="btn-outline btn-sm">Ubah</Link>
+                            <button
+                                type="button"
+                                :disabled="isDeleteDisabled(letterType)"
+                                :title="getDeleteTooltip(letterType)"
+                                class="btn-sm rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                                :class="
+                                    isDeleteDisabled(letterType)
+                                        ? 'cursor-not-allowed border-neutral-200 text-neutral-300'
+                                        : 'border-red-200 text-red-600 hover:bg-red-50'
+                                "
+                                @click="deleteLetterType(letterType)"
+                            >
+                                Hapus
+                            </button>
+                        </div>
+                    </article>
+                </div>
+
                 <div class="card-base">
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-left">
                             <thead>
                                 <tr class="border-b border-neutral-100 bg-neutral-50">
@@ -275,9 +329,6 @@ const deleteLetterType = async (letterType: LetterTypeItem) => {
 
     router.delete(route('jenis-surats.destroy', letterType.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Jenis surat berhasil dihapus.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menghapus jenis surat. Silakan coba lagi.'));
         },

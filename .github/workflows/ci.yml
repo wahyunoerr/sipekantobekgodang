@@ -189,15 +189,18 @@ jobs:
           set -euo pipefail
           # Rahasia wajib di GitHub Settings -> Environments -> staging:
           # SSH_HOST, SSH_USER, SSH_KEY, SSH_KNOWN_HOSTS, REGISTRY_USER, REGISTRY_TOKEN
-          for var in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS REGISTRY_USER REGISTRY_TOKEN; do
+          for var in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS REGISTRY_USER REGISTRY_TOKEN REGISTRY IMAGE_NAME; do
             if [ -z "${!var:-}" ]; then
-              echo "ERROR: Required secret ${var} is not set." >&2
+              echo "ERROR: Required variable ${var} is not set." >&2
               exit 1
             fi
           done
+          APP_IMAGE="$(printf '%s/%s' "${REGISTRY}" "${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
           [[ "${SSH_USER}" =~ ^[A-Za-z0-9._-]+$ && ! "${SSH_USER}" =~ ^- ]] || { echo "ERROR: Invalid SSH_USER." >&2; exit 1; }
           [[ "${SSH_HOST}" =~ ^[A-Za-z0-9.:-]+$ && ! "${SSH_HOST}" =~ ^- ]] || { echo "ERROR: Invalid SSH_HOST." >&2; exit 1; }
-          [[ "${REGISTRY_USER}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "ERROR: Invalid REGISTRY_USER." >&2; exit 1; }
+          [[ "${REGISTRY}" =~ ^[a-z0-9.-]+$ && ! "${REGISTRY}" =~ ^- ]] || { echo "ERROR: Invalid REGISTRY." >&2; exit 1; }
+          [[ "${REGISTRY_USER}" =~ ^[A-Za-z0-9._-]+$ && ! "${REGISTRY_USER}" =~ ^- ]] || { echo "ERROR: Invalid REGISTRY_USER." >&2; exit 1; }
+          [[ "${APP_IMAGE}" =~ ^[a-z0-9.-]+/[a-z0-9._-]+(/[a-z0-9._-]+)*$ ]] || { echo "ERROR: Invalid APP_IMAGE." >&2; exit 1; }
           [[ "${IMAGE_TAG}" =~ ^[0-9a-f]{40}$ ]] || { echo "ERROR: Invalid IMAGE_TAG." >&2; exit 1; }
 
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -210,13 +213,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile=~/.ssh/known_hosts \
             -- "${SSH_USER}@${SSH_HOST}" \
-            docker login "${REGISTRY}" -u "${REGISTRY_USER}" --password-stdin
-
-          ssh -i ~/.ssh/id_ed25519 \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile=~/.ssh/known_hosts \
-            -- "${SSH_USER}@${SSH_HOST}" \
-            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; cd /opt/sipekantobekgodang && IMAGE_TAG=${IMAGE_TAG} docker compose pull app worker scheduler && IMAGE_TAG=${IMAGE_TAG} docker compose up -d app worker scheduler"
+            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin; cd /opt/apps/sipekantobekgodang; APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler caddy && APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler caddy"
 
   deploy-production:
     name: Deploy to Production
@@ -238,15 +235,18 @@ jobs:
           set -euo pipefail
           # Rahasia wajib di GitHub Settings -> Environments -> production:
           # SSH_HOST, SSH_USER, SSH_KEY, SSH_KNOWN_HOSTS, REGISTRY_USER, REGISTRY_TOKEN
-          for var in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS REGISTRY_USER REGISTRY_TOKEN; do
+          for var in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS REGISTRY_USER REGISTRY_TOKEN REGISTRY IMAGE_NAME; do
             if [ -z "${!var:-}" ]; then
-              echo "ERROR: Required secret ${var} is not set." >&2
+              echo "ERROR: Required variable ${var} is not set." >&2
               exit 1
             fi
           done
+          APP_IMAGE="$(printf '%s/%s' "${REGISTRY}" "${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
           [[ "${SSH_USER}" =~ ^[A-Za-z0-9._-]+$ && ! "${SSH_USER}" =~ ^- ]] || { echo "ERROR: Invalid SSH_USER." >&2; exit 1; }
           [[ "${SSH_HOST}" =~ ^[A-Za-z0-9.:-]+$ && ! "${SSH_HOST}" =~ ^- ]] || { echo "ERROR: Invalid SSH_HOST." >&2; exit 1; }
-          [[ "${REGISTRY_USER}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "ERROR: Invalid REGISTRY_USER." >&2; exit 1; }
+          [[ "${REGISTRY}" =~ ^[a-z0-9.-]+$ && ! "${REGISTRY}" =~ ^- ]] || { echo "ERROR: Invalid REGISTRY." >&2; exit 1; }
+          [[ "${REGISTRY_USER}" =~ ^[A-Za-z0-9._-]+$ && ! "${REGISTRY_USER}" =~ ^- ]] || { echo "ERROR: Invalid REGISTRY_USER." >&2; exit 1; }
+          [[ "${APP_IMAGE}" =~ ^[a-z0-9.-]+/[a-z0-9._-]+(/[a-z0-9._-]+)*$ ]] || { echo "ERROR: Invalid APP_IMAGE." >&2; exit 1; }
           [[ "${IMAGE_TAG}" =~ ^[0-9a-f]{40}$ ]] || { echo "ERROR: Invalid IMAGE_TAG." >&2; exit 1; }
 
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -259,10 +259,4 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile=~/.ssh/known_hosts \
             -- "${SSH_USER}@${SSH_HOST}" \
-            docker login "${REGISTRY}" -u "${REGISTRY_USER}" --password-stdin
-
-          ssh -i ~/.ssh/id_ed25519 \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile=~/.ssh/known_hosts \
-            -- "${SSH_USER}@${SSH_HOST}" \
-            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; cd /opt/sipekantobekgodang && IMAGE_TAG=${IMAGE_TAG} docker compose pull app worker scheduler && IMAGE_TAG=${IMAGE_TAG} docker compose up -d app worker scheduler"
+            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin; cd /opt/apps/sipekantobekgodang; APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler caddy && APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler caddy"

@@ -41,6 +41,17 @@
                 </template>
             </BaseInput>
 
+            <div
+                v-if="isClearingEmail"
+                role="alert"
+                class="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900"
+            >
+                <p class="font-semibold">Perhatian: menghapus alamat email</p>
+                <p class="mt-1 text-xs leading-5">
+                    Jika email dikosongkan dan disimpan, fitur atur ulang kata sandi melalui email tidak lagi tersedia. Anda tetap dapat masuk menggunakan NIK dan kata sandi.
+                </p>
+            </div>
+
             <div v-if="mustVerifyEmail && user.email && user.email_verified_at === null" class="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
                 <p>
                     Alamat email Anda belum diverifikasi.
@@ -123,6 +134,10 @@ const isEmailRequired = computed(() => isAdmin.value || !hasNik.value);
 const form = useForm({
     name: user.value?.name ?? '',
     email: user.value?.email ?? '',
+});
+
+const isClearingEmail = computed(() => {
+    return !isEmailRequired.value && Boolean(user.value?.email?.trim()) && !form.email.trim();
 });
 
 const updateProfile = () => {

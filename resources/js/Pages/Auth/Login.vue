@@ -33,11 +33,12 @@
                     role="tablist"
                     aria-label="Metode masuk"
                     class="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-neutral-200 bg-neutral-100 p-1"
-                    @keydown.left.prevent="switchTab(activeTab === 'nik' ? 'email' : 'nik')"
-                    @keydown.right.prevent="switchTab(activeTab === 'nik' ? 'email' : 'nik')"
+                    @keydown.left.prevent="switchTab(activeTab === 'nik' ? 'email' : 'nik', 'tab')"
+                    @keydown.right.prevent="switchTab(activeTab === 'nik' ? 'email' : 'nik', 'tab')"
                 >
                     <button
                         id="tab-nik"
+                        ref="nikTabRef"
                         type="button"
                         role="tab"
                         :tabindex="activeTab === 'nik' ? 0 : -1"
@@ -49,12 +50,13 @@
                                 ? 'bg-white text-primary-700 shadow-sm'
                                 : 'text-neutral-600 hover:text-neutral-900'
                         "
-                        @click="switchTab('nik')"
+                        @click="switchTab('nik', 'input')"
                     >
                         Warga (NIK)
                     </button>
                     <button
                         id="tab-email"
+                        ref="emailTabRef"
                         type="button"
                         role="tab"
                         :tabindex="activeTab === 'email' ? 0 : -1"
@@ -66,7 +68,7 @@
                                 ? 'bg-white text-primary-700 shadow-sm'
                                 : 'text-neutral-600 hover:text-neutral-900'
                         "
-                        @click="switchTab('email')"
+                        @click="switchTab('email', 'input')"
                     >
                         Admin (Email)
                     </button>
@@ -157,9 +159,29 @@
                                 </Link>
                             </div>
 
-                            <p v-if="activeTab === 'nik'" class="text-xs leading-5 text-neutral-500">
-                                Lupa kata sandi? Hubungi admin kelurahan untuk mengatur ulang.
-                            </p>
+                            <div v-if="activeTab === 'nik'" class="space-y-1.5 text-xs leading-5 text-neutral-500">
+                                <p>
+                                    <Link
+                                        v-if="canResetPassword"
+                                        :href="route('password.request')"
+                                        class="font-medium text-primary-600 transition-colors hover:text-primary-700"
+                                    >
+                                        Lupa kata sandi (untuk akun ber-email)?
+                                    </Link>
+                                </p>
+                                <p>Akun tanpa email dapat menghubungi admin kelurahan untuk mengatur ulang kata sandi.</p>
+                            </div>
+
+                            <div
+                                v-if="hasKelurahanContact"
+                                class="rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs leading-5 text-neutral-600"
+                            >
+                                <p class="font-semibold text-neutral-800">Bantuan &amp; Layanan Kelurahan</p>
+                                <p v-if="kelurahan.address?.trim()">{{ kelurahan.address }}</p>
+                                <p v-if="kelurahan.hours?.trim()">Jam layanan: {{ kelurahan.hours }}</p>
+                                <p v-if="kelurahan.phone?.trim()">Telp: {{ kelurahan.phone }}</p>
+                                <p v-if="kelurahan.email?.trim()" class="break-all">Email: {{ kelurahan.email }}</p>
+                            </div>
                         </div>
 
                         <BaseButton
@@ -195,7 +217,8 @@
 import BaseButton from '@/Components/ui/BaseButton.vue';
 import BaseInput from '@/Components/ui/BaseInput.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import type { KelurahanContact } from '@/Pages/Pengajuan/presentation';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 
 type LoginMode = 'nik' | 'email';
@@ -211,7 +234,22 @@ interface LoginProps {
 
 defineProps<LoginProps>();
 
+const page = usePage();
+const kelurahan = computed<KelurahanContact>(() => {
+    return (page.props.kelurahan as KelurahanContact | undefined) ?? {};
+});
+const hasKelurahanContact = computed(() => {
+    return Boolean(
+        kelurahan.value.address?.trim() ||
+            kelurahan.value.hours?.trim() ||
+            kelurahan.value.phone?.trim() ||
+            kelurahan.value.email?.trim(),
+    );
+});
+
 const activeTab = ref<LoginMode>('nik');
+const nikTabRef = ref<HTMLButtonElement | null>(null);
+const emailTabRef = ref<HTMLButtonElement | null>(null);
 const nikInputRef = ref<{ focus: () => void } | null>(null);
 const emailInputRef = ref<{ focus: () => void } | null>(null);
 
@@ -225,7 +263,7 @@ const form = useForm({
 
 const formErrors = computed(() => form.errors as LoginFormErrors);
 
-const switchTab = (mode: LoginMode) => {
+const switchTab = (mode: LoginMode, focusTarget: 'input' | 'tab' = 'input') => {
     if (activeTab.value === mode) return;
 
     activeTab.value = mode;
@@ -233,6 +271,15 @@ const switchTab = (mode: LoginMode) => {
     form.clearErrors();
 
     nextTick(() => {
+        if (focusTarget === 'tab') {
+            if (mode === 'nik') {
+                nikTabRef.value?.focus();
+            } else {
+                emailTabRef.value?.focus();
+            }
+            return;
+        }
+
         if (mode === 'nik') {
             nikInputRef.value?.focus();
             return;

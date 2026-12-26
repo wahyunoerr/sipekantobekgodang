@@ -51,8 +51,49 @@
                     </Link>
                 </div>
 
+                <div class="space-y-3 md:hidden">
+                    <div
+                        v-if="requirements.length === 0"
+                        class="card-base px-5 py-10 text-center text-sm text-neutral-500"
+                    >
+                        Tidak ada persyaratan yang ditemukan. Coba ubah kata kunci pencarian Anda.
+                    </div>
+                    <article
+                        v-for="(requirement, index) in requirements"
+                        :key="`mobile-${requirement.id}`"
+                        class="card-base space-y-3 p-4"
+                    >
+                        <div>
+                            <p class="text-sm font-semibold text-neutral-900">{{ requirement.name }}</p>
+                            <p class="mt-0.5 text-xs text-neutral-500">#{{ getRowNumber(index) }}</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="badge-neutral">{{ requirement.jenis_surats_count ?? 0 }} jenis surat</span>
+                            <span class="badge-neutral">{{ requirement.berkas_count ?? 0 }} berkas</span>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+                            <Link :href="route('persyaratan.show', requirement.id)" class="btn-secondary btn-sm">Detail</Link>
+                            <Link :href="route('persyaratan.edit', requirement.id)" class="btn-outline btn-sm">Ubah</Link>
+                            <button
+                                type="button"
+                                :disabled="isDeleteDisabled(requirement)"
+                                :title="getDeleteTooltip(requirement)"
+                                class="btn-sm rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                                :class="
+                                    isDeleteDisabled(requirement)
+                                        ? 'cursor-not-allowed border-neutral-200 text-neutral-300'
+                                        : 'border-red-200 text-red-600 hover:bg-red-50'
+                                "
+                                @click="deleteRequirement(requirement)"
+                            >
+                                Hapus
+                            </button>
+                        </div>
+                    </article>
+                </div>
+
                 <div class="card-base">
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-left">
                             <thead>
                                 <tr class="border-b border-neutral-100 bg-neutral-50">
@@ -252,9 +293,6 @@ const deleteRequirement = async (requirement: RequirementItem) => {
 
     router.delete(route('persyaratan.destroy', requirement.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Persyaratan berhasil dihapus.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menghapus persyaratan. Silakan coba lagi.'));
         },

@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\PengajuanSurat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateStatusRequest extends FormRequest
@@ -16,9 +17,19 @@ class UpdateStatusRequest extends FormRequest
 
     public function rules(): array
     {
+        $allowedTargets = array_values(array_unique(array_merge(...array_values(PengajuanSurat::ALLOWED_TRANSITIONS))));
+
         return [
-            'status' => ['required', 'string', 'in:processing,approved,rejected'],
-            'catatan_admin' => ['nullable', 'required_if:status,rejected', 'string', 'max:2000'],
+            'status' => ['required', 'string', Rule::in($allowedTargets)],
+            'catatan_admin' => [
+                'nullable',
+                Rule::requiredIf(fn (): bool => in_array($this->input('status'), [
+                    PengajuanSurat::STATUS_REJECTED,
+                    PengajuanSurat::STATUS_REVISION,
+                ], true)),
+                'string',
+                'max:2000',
+            ],
         ];
     }
 
@@ -33,7 +44,7 @@ class UpdateStatusRequest extends FormRequest
             'status.required' => 'Status wajib diisi.',
             'status.string' => 'Status harus berupa teks.',
             'status.in' => 'Status tidak valid.',
-            'catatan_admin.required_if' => 'Alasan penolakan wajib diisi saat status ditolak.',
+            'catatan_admin.required' => 'Catatan admin wajib diisi saat status ditolak atau diminta revisi.',
             'catatan_admin.max' => 'Catatan admin tidak boleh lebih dari 2000 karakter.',
         ];
     }
@@ -67,17 +78,15 @@ class UpdateStatusRequest extends FormRequest
     public function stateValidationErrors(PengajuanSurat $application, string $newStatus): array
     {
         $errors = [];
-        $allowedTransitions = [
-            'submitted' => ['processing'],
-            'processing' => ['approved', 'rejected'],
-        ];
         $currentStatus = $application->status;
 
-        if (! in_array($newStatus, $allowedTransitions[$currentStatus] ?? [], true)) {
-            $errors['status'] = "Tidak dapat mengubah status dari {$currentStatus} ke {$newStatus}.";
+        if (! in_array($newStatus, PengajuanSurat::ALLOWED_TRANSITIONS[$currentStatus] ?? [], true)) {
+            $currentLabel = PengajuanSurat::labelForStatus($currentStatus);
+            $newLabel = PengajuanSurat::labelForStatus($newStatus);
+            $errors['status'] = "Tidak dapat mengubah status dari {$currentLabel} ke {$newLabel}.";
         }
 
-        if ($newStatus !== 'approved') {
+        if ($newStatus !== PengajuanSurat::STATUS_APPROVED) {
             return $errors;
         }
 
@@ -110,6 +119,20 @@ class UpdateStatusRequest extends FormRequest
 
         foreach (array_keys($dataValidator->errors()->messages()) as $field) {
             $errors[$field] = 'Data pemohon belum lengkap atau tidak valid.';
+        }
+
+        $application->loadMissing('jenisSurat.persyaratans', 'berkas');
+        $requiredRequirements = $application->jenisSurat?->persyaratans ?? collect();
+        $uploadedRequirementIds = $application->berkas->pluck('persyaratan_id');
+
+        $missingRequirements = $requiredRequirements
+            ->whereNotIn('id', $uploadedRequirementIds)
+            ->pluck('name')
+            ->values()
+            ->all();
+
+        if ($missingRequirements !== []) {
+            $errors['berkas'] = 'Persyaratan wajib berikut belum dilengkapi: '.implode(', ', $missingRequirements);
         }
 
         return $errors;

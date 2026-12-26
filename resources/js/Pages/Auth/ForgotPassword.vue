@@ -33,7 +33,22 @@
                         autocomplete="username"
                         :has-error="Boolean(form.errors.email)"
                         :error-message="form.errors.email"
-                    />
+                    >
+                        <template #helper>
+                            Setelah membuka tautan dari email, buat kata sandi baru minimal 8 karakter.
+                        </template>
+                    </BaseInput>
+
+                    <div
+                        v-if="hasKelurahanContact"
+                        class="rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs leading-5 text-neutral-600"
+                    >
+                        <p class="font-semibold text-neutral-800">Akun tanpa email? Hubungi Kelurahan</p>
+                        <p v-if="kelurahan.address?.trim()">{{ kelurahan.address }}</p>
+                        <p v-if="kelurahan.hours?.trim()">Jam layanan: {{ kelurahan.hours }}</p>
+                        <p v-if="kelurahan.phone?.trim()">Telp: {{ kelurahan.phone }}</p>
+                        <p v-if="kelurahan.email?.trim()" class="break-all">Email: {{ kelurahan.email }}</p>
+                    </div>
 
                     <BaseButton
                         type="submit"
@@ -62,14 +77,28 @@
 import BaseButton from '@/Components/ui/BaseButton.vue';
 import BaseInput from '@/Components/ui/BaseInput.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { nextTick } from 'vue';
+import type { KelurahanContact } from '@/Pages/Pengajuan/presentation';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, nextTick } from 'vue';
 
 interface ForgotPasswordProps {
     status?: string;
 }
 
 defineProps<ForgotPasswordProps>();
+
+const page = usePage();
+const kelurahan = computed<KelurahanContact>(() => {
+    return (page.props.kelurahan as KelurahanContact | undefined) ?? {};
+});
+const hasKelurahanContact = computed(() => {
+    return Boolean(
+        kelurahan.value.address?.trim() ||
+            kelurahan.value.hours?.trim() ||
+            kelurahan.value.phone?.trim() ||
+            kelurahan.value.email?.trim(),
+    );
+});
 
 const form = useForm({
     email: '',

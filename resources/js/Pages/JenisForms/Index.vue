@@ -51,8 +51,48 @@
                     </Link>
                 </div>
 
+                <div class="space-y-3 md:hidden">
+                    <div
+                        v-if="formTypes.length === 0"
+                        class="card-base px-5 py-10 text-center text-sm text-neutral-500"
+                    >
+                        Tidak ada jenis form yang ditemukan. Coba ubah kata kunci pencarian Anda.
+                    </div>
+                    <article
+                        v-for="(formType, index) in formTypes"
+                        :key="`mobile-${formType.id}`"
+                        class="card-base space-y-3 p-4"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-semibold text-neutral-900">{{ formType.name }}</p>
+                                <p class="mt-0.5 text-xs text-neutral-500">#{{ getRowNumber(index) }}</p>
+                            </div>
+                            <span class="badge-neutral shrink-0">{{ formType.jenis_surats_count ?? 0 }} jenis surat</span>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+                            <Link :href="route('jenis-forms.show', formType.id)" class="btn-secondary btn-sm">Detail</Link>
+                            <Link :href="route('jenis-forms.edit', formType.id)" class="btn-outline btn-sm">Ubah</Link>
+                            <button
+                                type="button"
+                                :disabled="isDeleteDisabled(formType)"
+                                :title="getDeleteTooltip(formType)"
+                                class="btn-sm rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                                :class="
+                                    isDeleteDisabled(formType)
+                                        ? 'cursor-not-allowed border-neutral-200 text-neutral-300'
+                                        : 'border-red-200 text-red-600 hover:bg-red-50'
+                                "
+                                @click="deleteFormType(formType)"
+                            >
+                                Hapus
+                            </button>
+                        </div>
+                    </article>
+                </div>
+
                 <div class="card-base">
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-left">
                             <thead>
                                 <tr class="border-b border-neutral-100 bg-neutral-50">
@@ -246,9 +286,6 @@ const deleteFormType = async (formType: FormTypeItem) => {
 
     router.delete(route('jenis-forms.destroy', formType.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            toast.success('Jenis form berhasil dihapus.');
-        },
         onError: (errors) => {
             toast.error(getFirstErrorMessage(errors, 'Gagal menghapus jenis form. Silakan coba lagi.'));
         },

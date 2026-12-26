@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="print:hidden">
         <button
             v-if="mobileOpen"
             type="button"
@@ -8,9 +8,11 @@
             @click="emit('close')"
         />
         <aside
+            :inert="!mobileOpen && !isDesktop ? true : undefined"
+            :aria-hidden="!mobileOpen && !isDesktop ? 'true' : undefined"
             :class="[
                 mobileOpen ? 'translate-x-0' : '-translate-x-full',
-                'fixed inset-y-0 left-0 z-50 w-64 border-r border-neutral-200 bg-white shadow-xl transition-transform duration-200 lg:translate-x-0 lg:shadow-sm',
+                'fixed inset-y-0 left-0 z-50 w-64 overflow-y-auto border-r border-neutral-200 bg-white shadow-xl transition-transform duration-200 lg:translate-x-0 lg:shadow-sm',
             ]"
         >
             <div class="flex h-16 items-center justify-between border-b border-neutral-100 px-5">
@@ -163,11 +165,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import NavLink from "@/Components/ui/NavLink.vue";
 
-defineProps<{ mobileOpen: boolean }>();
+const props = defineProps<{ mobileOpen: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const page = usePage<{
@@ -182,6 +184,74 @@ const page = usePage<{
 const isAdmin = computed(() => page.props.auth?.user?.roles?.includes("admin") ?? false);
 const unreadCount = computed(() => page.props.auth?.user?.unread_notifications_count ?? 0);
 const currentPath = computed(() => page.url.split("?")[0].split("#")[0] || "/");
+
+const isDesktop = ref(false);
+let desktopMediaQuery: MediaQueryList | null = null;
+let previousBodyOverflow = "";
+let hasLockedBody = false;
+
+const lockBodyScroll = () => {
+    if (typeof document === "undefined" || hasLockedBody) {
+        return;
+    }
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    hasLockedBody = true;
+};
+
+const unlockBodyScroll = () => {
+    if (typeof document === "undefined" || !hasLockedBody) {
+        return;
+    }
+    document.body.style.overflow = previousBodyOverflow;
+    hasLockedBody = false;
+};
+
+const handleViewportChange = (event: MediaQueryListEvent) => {
+    isDesktop.value = event.matches;
+    if (event.matches) {
+        unlockBodyScroll();
+    } else if (props.mobileOpen) {
+        lockBodyScroll();
+    }
+};
+
+const handleKeydown = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && props.mobileOpen) {
+        emit("close");
+    }
+};
+
+watch(
+    () => props.mobileOpen,
+    (isOpen) => {
+        if (isOpen && !isDesktop.value) {
+            lockBodyScroll();
+        } else {
+            unlockBodyScroll();
+        }
+    },
+    { immediate: true },
+);
+
+onMounted(() => {
+    if (typeof window !== "undefined") {
+        desktopMediaQuery = window.matchMedia("(min-width: 1024px)");
+        isDesktop.value = desktopMediaQuery.matches;
+        if (isDesktop.value) {
+            unlockBodyScroll();
+        }
+        desktopMediaQuery.addEventListener("change", handleViewportChange);
+    }
+    document.addEventListener("keydown", handleKeydown);
+});
+
+onUnmounted(() => {
+    desktopMediaQuery?.removeEventListener("change", handleViewportChange);
+    desktopMediaQuery = null;
+    document.removeEventListener("keydown", handleKeydown);
+    unlockBodyScroll();
+});
 
 const handleNavClick = () => {
     emit("close");

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
-import SiteHeader from "@/Components/landing/SiteHeader.vue";
-import SiteFooter from "@/Components/landing/SiteFooter.vue";
+import PortalLayout from "@/Layouts/PortalLayout.vue";
 import { formatSubmissionDate, statusPresentation, type Submission } from "@/Pages/Pengajuan/presentation";
 
 interface LetterType {
@@ -43,7 +42,7 @@ const serviceCards = computed(() => [
     {
         title: "Pengajuan Surat",
         text: "Layanan administrasi secara bertahap.",
-        href: authUser.value ? route("pengajuan.riwayat") : route("login"),
+        href: authUser.value ? route("pengajuan.riwayat") : `${route("home")}#pelayanan`,
     },
     {
         title: "Berita",
@@ -59,44 +58,43 @@ const serviceCards = computed(() => [
 </script>
 
 <template>
-    <div class="min-h-screen overflow-x-hidden bg-white text-neutral-900">
+    <div class="bg-white text-neutral-900">
         <Head title="Layanan Pengajuan Surat" />
 
-        <SiteHeader />
-
-        <main>
-            <section class="border-b border-neutral-200 bg-[#f3f6fb] text-neutral-950">
-                <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:min-h-[520px] lg:grid-cols-[1fr_320px] lg:items-center lg:px-8 lg:py-18">
-                    <div class="max-w-4xl">
-                        <p class="text-xs font-bold uppercase tracking-[0.24em] text-primary-700">
-                            Portal Kelurahan Tobek Godang
-                        </p>
-                        <h1 class="mt-5 max-w-4xl font-serif text-5xl leading-[1.02] tracking-tight text-neutral-950 sm:text-6xl lg:text-[78px]">
-                            Layanan administrasi dan informasi warga.
-                        </h1>
-                        <p class="mt-6 max-w-2xl text-lg leading-8 text-neutral-600">
-                            Akses profil kelurahan, informasi kegiatan, dan pengajuan surat melalui satu layanan resmi.
-                        </p>
-                        <div class="mt-9 flex flex-col gap-3 sm:flex-row">
-                            <Link
-                                :href="route('public.profile')"
-                                class="inline-flex min-h-12 items-center justify-center rounded-md bg-neutral-950 px-6 text-sm font-bold text-white transition hover:bg-neutral-800"
-                            >
-                                Profil Kelurahan
-                            </Link>
-                            <Link
-                                :href="`${route('home')}#pelayanan`"
-                                class="inline-flex min-h-12 items-center justify-center rounded-md border border-neutral-300 bg-white px-6 text-sm font-bold text-neutral-900 transition hover:border-neutral-400"
-                            >
-                                Lihat Pelayanan
-                            </Link>
+        <PortalLayout full-bleed>
+            <div>
+                <section class="border-b border-neutral-200 bg-[#f3f6fb] text-neutral-950">
+                    <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:min-h-[520px] lg:grid-cols-[1fr_320px] lg:items-center lg:px-8 lg:py-18">
+                        <div class="max-w-4xl">
+                            <p class="text-xs font-bold uppercase tracking-[0.24em] text-primary-700">
+                                Portal Kelurahan Tobek Godang
+                            </p>
+                            <h1 class="mt-5 max-w-4xl font-serif text-5xl leading-[1.02] tracking-tight text-neutral-950 sm:text-6xl lg:text-[78px]">
+                                Layanan administrasi dan informasi warga.
+                            </h1>
+                            <p class="mt-6 max-w-2xl text-lg leading-8 text-neutral-600">
+                                Akses profil kelurahan, informasi kegiatan, dan pengajuan surat melalui satu layanan resmi.
+                            </p>
+                            <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+                                <Link
+                                    :href="`${route('home')}#pelayanan`"
+                                    class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary-600 px-6 text-sm font-bold text-white transition hover:bg-primary-700"
+                                >
+                                    Ajukan Surat
+                                </Link>
+                                <Link
+                                    :href="route('public.profile')"
+                                    class="inline-flex min-h-12 items-center justify-center rounded-md border border-neutral-300 bg-white px-6 text-sm font-bold text-neutral-900 transition hover:border-neutral-400"
+                                >
+                                    Profil Kelurahan
+                                </Link>
+                            </div>
+                        </div>
+                        <div class="hidden justify-end lg:flex">
+                            <img src="/tobekgodang.png" alt="Logo Kelurahan Tobek Godang" class="h-auto w-72 object-contain lg:w-80" />
                         </div>
                     </div>
-                    <div class="hidden justify-end lg:flex">
-                        <img src="/tobekgodang.png" alt="Logo Kelurahan Tobek Godang" class="h-auto w-72 object-contain lg:w-80" />
-                    </div>
-                </div>
-            </section>
+                </section>
 
             <section v-if="authUser && latestApplications.length > 0" class="border-b border-neutral-200 bg-white">
                 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -223,7 +221,7 @@ const serviceCards = computed(() => [
                             </span>
                         </div>
                         <Link
-                            :href="authUser ? route('pengajuan.create', letterType.id) : route('login')"
+                            :href="route('pengajuan.create', letterType.id)"
                             class="mt-6 inline-flex w-full justify-center rounded-xl bg-neutral-950 px-4 py-3 text-sm font-bold text-white transition group-hover:bg-primary-600"
                         >
                             Ajukan surat
@@ -262,7 +260,7 @@ const serviceCards = computed(() => [
                     </div>
                 </div>
             </section>
-        </main>
-        <SiteFooter />
+            </div>
+        </PortalLayout>
     </div>
 </template>

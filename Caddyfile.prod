@@ -15,13 +15,31 @@
         -X-Powered-By
     }
 
-    # Aktifkan blok ini jika laravel/reverb sudah disinkronkan di composer.lock dan profile reverb dinyalakan:
-    # @websocket {
-    #     path /app/*
-    #     header Connection *Upgrade*
-    #     header Upgrade websocket
-    # }
-    # reverse_proxy @websocket reverb:8080
-
     reverse_proxy app:8001
+
+    handle_errors {
+        @payload_too_large expression {http.error.status_code} == 413
+        handle @payload_too_large {
+            header Content-Type "text/html; charset=utf-8"
+            respond `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>413 - Ukuran Berkas Terlalu Besar</title></head><body><h1>413 - Ukuran Berkas Terlalu Besar</h1><p>Ukuran permintaan atau berkas yang diunggah melebihi batas maksimum server (30 MB). Silakan perkecil ukuran berkas lalu coba kembali.</p></body></html>` 413
+        }
+
+        @bad_gateway expression {http.error.status_code} == 502
+        handle @bad_gateway {
+            header Content-Type "text/html; charset=utf-8"
+            respond `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>502 - Layanan Sedang Tidak Tersedia</title></head><body><h1>502 - Layanan Sedang Tidak Tersedia</h1><p>Server aplikasi sedang tidak dapat dijangkau. Silakan tunggu beberapa saat lalu coba kembali.</p></body></html>` 502
+        }
+
+        @service_unavailable expression {http.error.status_code} == 503
+        handle @service_unavailable {
+            header Content-Type "text/html; charset=utf-8"
+            respond `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>503 - Layanan Sedang Dalam Pemeliharaan</title></head><body><h1>503 - Layanan Sedang Dalam Pemeliharaan</h1><p>Layanan sedang sibuk atau dalam pemeliharaan sementara. Silakan coba kembali beberapa saat lagi.</p></body></html>` 503
+        }
+
+        @server_error expression {http.error.status_code} >= 500 && {http.error.status_code} < 600
+        handle @server_error {
+            header Content-Type "text/html; charset=utf-8"
+            respond `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kesalahan Server</title></head><body><h1>Terjadi Kesalahan Server</h1><p>Permintaan Anda belum dapat diproses saat ini. Silakan coba kembali beberapa saat lagi.</p></body></html>` {http.error.status_code}
+        }
+    }
 }

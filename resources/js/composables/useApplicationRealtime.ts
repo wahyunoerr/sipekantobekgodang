@@ -34,26 +34,46 @@ export function useApplicationRealtime(applicationSource?: MaybeRefOrGetter<Subm
         isConnected.value = false;
     };
 
-    const getPusherConnection = () => window.Echo?.connector?.pusher?.connection;
+    const getPusherConnection = () => {
+        if (typeof window === "undefined") {
+            return undefined;
+        }
+        return window.Echo?.connector?.pusher?.connection;
+    };
 
     const disconnect = () => {
+        if (typeof window === "undefined") {
+            return;
+        }
+
         const connection = getPusherConnection();
         if (connection) {
             connection.unbind?.("connected", handleConnected);
             connection.unbind?.("disconnected", handleDisconnected);
         }
 
-        if (activeChannelName && window.Echo) {
-            window.Echo.leave(activeChannelName);
+        if (activeChannelName && window.Echo?.leave) {
+            try {
+                window.Echo.leave(activeChannelName);
+            } catch (leaveError) {
+                console.error("Failed to leave realtime channel:", leaveError);
+            }
         }
 
         activeChannelName = null;
         activeChannel = null;
+        isConnected.value = false;
     };
 
     const connect = (overrideApplication?: Submission) => {
+        if (typeof window === "undefined" || !window.Echo?.private) {
+            isConnected.value = false;
+            error.value = null;
+            return;
+        }
+
         const targetApplication = overrideApplication ?? toValue(applicationSource);
-        if (!targetApplication?.user_id || !window.Echo) {
+        if (!targetApplication?.user_id) {
             return;
         }
 
@@ -62,24 +82,35 @@ export function useApplicationRealtime(applicationSource?: MaybeRefOrGetter<Subm
         activeChannelName = `pengajuan.${targetApplication.user_id}`;
         const applicationId = targetApplication.id;
 
-        activeChannel = window.Echo.private(activeChannelName)
-            .listen(".pengajuan.status.changed", (event: StatusUpdateEvent) => {
-                if (event.pengajuan_id === applicationId) {
-                    latestUpdate.value = event;
-                    isConnected.value = true;
+        try {
+            activeChannel = window.Echo.private(activeChannelName)
+                .listen(".pengajuan.status.changed", (event: StatusUpdateEvent) => {
+                    if (event.pengajuan_id === applicationId) {
+                        latestUpdate.value = event;
+                        isConnected.value = true;
+                        error.value = null;
+                    }
+                })
+                .error(() => {
+                    error.value = "Koneksi real-time tidak aktif";
+                    isConnected.value = false;
+                });
+
+            const connection = getPusherConnection();
+            if (connection) {
+                isConnected.value = connection.state === "connected";
+                if (isConnected.value) {
                     error.value = null;
                 }
-            })
-            .error((err: unknown) => {
-                console.error("Reverb connection error:", err);
-                error.value = "Koneksi real-time terputus";
-                isConnected.value = false;
-            });
-
-        const connection = getPusherConnection();
-        if (connection) {
-            connection.bind?.("connected", handleConnected);
-            connection.bind?.("disconnected", handleDisconnected);
+                connection.bind?.("connected", handleConnected);
+                connection.bind?.("disconnected", handleDisconnected);
+            }
+        } catch (connectError) {
+            console.error("Failed to initialize realtime channel:", connectError);
+            activeChannelName = null;
+            activeChannel = null;
+            isConnected.value = false;
+            error.value = null;
         }
     };
 

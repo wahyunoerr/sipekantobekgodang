@@ -40,15 +40,18 @@ function createAdminForSubmission(): User
     return $admin;
 }
 
-function createJenisSuratWithRequirements(): JenisSurat
-{
-    $form = JenisForm::create(['name' => 'Surat Keterangan']);
+function createJenisSuratWithRequirements(
+    string $name = 'Surat Keterangan Domisili',
+    string $formName = 'Surat Keterangan',
+    string $requirementName = 'Fotokopi KTP',
+): JenisSurat {
+    $form = JenisForm::create(['name' => $formName]);
     $jenisSurat = JenisSurat::create([
-        'name' => 'Surat Keterangan Domisili',
+        'name' => $name,
         'form_id' => $form->id,
     ]);
 
-    $persyaratan = Persyaratan::create(['name' => 'Fotokopi KTP']);
+    $persyaratan = Persyaratan::create(['name' => $requirementName]);
     $jenisSurat->persyaratans()->attach($persyaratan);
 
     return $jenisSurat->load('persyaratans');
@@ -255,21 +258,18 @@ test('deployment web server and application services use separate listener ports
 
     preg_match_all('/^:(\d+)\s*\{/m', $caddyfile, $caddyPorts);
     preg_match_all('/artisan octane:start[^\n]*--port=(\d+)/', $supervisor, $octanePorts);
-    preg_match_all('/artisan reverb:start[^\n]*--port=(\d+)/', $supervisor, $reverbPorts);
 
     $listenerPorts = [
         ...$caddyPorts[1],
         ...$octanePorts[1],
-        ...$reverbPorts[1],
     ];
 
-    expect(count($listenerPorts))->toBe(count(array_unique($listenerPorts)));
-
-    preg_match('/^VITE_REVERB_PORT=(\d+)$/m', $environment, $clientPort);
-    preg_match('/artisan reverb:start[^\n]*--port=(\d+)/', $supervisor, $reverbPort);
-
-    expect($clientPort[1])->toBe($caddyPorts[1][0])
-        ->and($reverbPort[1])->toBe('8080');
+    expect($caddyPorts[1])->not->toBeEmpty()
+        ->and($octanePorts[1])->not->toBeEmpty()
+        ->and(count($listenerPorts))->toBe(count(array_unique($listenerPorts)))
+        ->and($supervisor)->not->toContain('reverb:start')
+        ->and($environment)->not->toContain('VITE_REVERB_PORT')
+        ->and(file_exists(config_path('reverb.php')))->toBeFalse();
 });
 
 test('submission draft requires a valid letter type', function () {
@@ -536,7 +536,11 @@ test('resident can submit a different letter type while another type is active',
     fakeSubmissionDisks();
     $user = createRegisteredUserForSubmission();
     $activeJenisSurat = createJenisSuratWithRequirements();
-    $newJenisSurat = createJenisSuratWithRequirements();
+    $newJenisSurat = createJenisSuratWithRequirements(
+        name: 'Surat Keterangan Usaha',
+        formName: 'Surat Keterangan Usaha',
+        requirementName: 'Fotokopi KK',
+    );
     $activePengajuan = PengajuanSurat::create([
         'user_id' => $user->id,
         'jenis_surat_id' => $activeJenisSurat->id,
@@ -745,6 +749,8 @@ test('admin cannot add keys outside the editable applicant data', function () {
 });
 
 test('admin status changes follow the submission workflow', function () {
+    config(['queue.default' => 'database']);
+    fakeSubmissionDisks();
     $admin = createAdminForSubmission();
     $jenisSurat = createJenisSuratWithRequirements();
     $draft = PengajuanSurat::create([
@@ -766,11 +772,13 @@ test('admin status changes follow the submission workflow', function () {
         'data_pemohon' => validApplicantDataForDuplicateSubmission(),
         'status' => 'submitted',
     ]);
+    createFileForSubmission($submitted, $jenisSurat->persyaratans->first());
 
     $this->patch(route('admin.pengajuan.status', $submitted), ['status' => 'processing'])
         ->assertSessionHasNoErrors();
     expect($submitted->fresh()->status)->toBe('processing');
     $this->assertDatabaseCount('jobs', 1);
+    $this->assertDatabaseHas('jobs', ['queue' => 'notifications']);
 
     $this->patch(route('admin.pengajuan.status', $submitted), ['status' => 'approved'])
         ->assertSessionHasNoErrors();
@@ -825,6 +833,7 @@ test('admin cannot approve an application with invalid applicant identity data',
 });
 
 test('admin cannot approve applicant data that changes after request validation', function () {
+    fakeSubmissionDisks();
     $admin = createAdminForSubmission();
     $jenisSurat = createJenisSuratWithRequirements();
     $dataPemohon = validApplicantDataForDuplicateSubmission();
@@ -834,6 +843,7 @@ test('admin cannot approve applicant data that changes after request validation'
         'data_pemohon' => $dataPemohon,
         'status' => 'processing',
     ]);
+    createFileForSubmission($pengajuan, $jenisSurat->persyaratans->first());
     $changedData = $dataPemohon;
     $changedData['nik'] = '123';
 
@@ -946,7 +956,7 @@ test('admin status audit preserves the previous rejection note', function () {
         ->and(json_encode([$log->old_data, $log->new_data]))
         ->not->toContain('Catatan sebelumnya')
         ->not->toContain('Alasan penolakan baru');
-    Event::assertDispatched(PengajuanStatusChanged::class);
+    Event::assertNotDispatched(PengajuanStatusChanged::class);
 });
 
 test('owner can download their submission file without exposing its storage path', function () {
@@ -976,7 +986,7 @@ test('admin can download an applicant submission file', function () {
         'user_id' => createRegisteredUserForSubmission()->id,
         'jenis_surat_id' => $jenisSurat->id,
         'data_pemohon' => [],
-        'status' => 'draft',
+        'status' => 'submitted',
     ]);
     $berkas = createFileForSubmission($pengajuan, $jenisSurat->persyaratans->first());
 

@@ -19,7 +19,7 @@ class EmailVerificationNotificationController extends Controller
         }
 
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(RouteServiceProvider::HOME);
+            return redirect()->intended(RouteServiceProvider::homeFor($request->user()));
         }
 
         $request->user()->sendEmailVerificationNotification();
