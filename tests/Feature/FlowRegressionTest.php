@@ -158,9 +158,11 @@ test('administrator queue contains only submitted and processing applications', 
 
 test('registered residents are redirected to their application history', function () {
     $email = 'warga-baru@example.test';
+    $nik = '1471010101900010';
 
     $this->post(route('register'), [
         'name' => 'Warga Baru',
+        'nik' => $nik,
         'email' => $email,
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -170,7 +172,7 @@ test('registered residents are redirected to their application history', functio
     $this->assertAuthenticated();
     $resident = User::query()->where('email', $email)->sole();
 
-    expect($resident->nik)->toBeNull();
+    expect($resident->nik)->toBe($nik);
     expect($resident->nokk)->toBeNull();
     expect($resident->alamat)->toBeNull();
     expect($resident->jenis_kelamin)->toBeNull();
@@ -188,6 +190,7 @@ test('registration preserves the requested application page', function () {
 
     $this->post(route('register'), [
         'name' => 'Warga Baru',
+        'nik' => '1471010101900011',
         'email' => 'warga-baru@example.test',
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -196,11 +199,12 @@ test('registration preserves the requested application page', function () {
     $this->assertAuthenticated();
 });
 
-test('residents can register without duplicate null identity numbers', function () {
-    foreach (['first', 'second'] as $name) {
+test('residents can register with unique nik and without email', function () {
+    foreach ([['first', '1471010101900012'], ['second', '1471010101900013']] as [$name, $nik]) {
         $this->post(route('register'), [
             'name' => $name,
-            'email' => "{$name}@example.test",
+            'nik' => $nik,
+            'email' => '',
             'password' => 'password',
             'password_confirmation' => 'password',
         ])->assertRedirect(route('pengajuan.riwayat'));
@@ -209,7 +213,7 @@ test('residents can register without duplicate null identity numbers', function 
     }
 
     $this->assertDatabaseCount('users', 2);
-    expect(User::query()->whereNull('nik')->count())->toBe(2);
+    expect(User::query()->whereNull('email')->count())->toBe(2);
     expect(User::query()->whereNull('nokk')->count())->toBe(2);
 });
 

@@ -32,9 +32,9 @@
                                 name="email"
                                 type="email"
                                 v-model="form.email"
-                                label="Alamat Email"
-                                placeholder="nama@email.com"
-                                required
+                                :label="isAdminRole ? 'Alamat Email' : 'Email (opsional bila NIK diisi)'"
+                                :placeholder="isAdminRole ? 'nama@email.com' : 'nama@email.com (boleh dikosongkan)'"
+                                :required="isAdminRole"
                                 autocomplete="email"
                                 :has-error="Boolean(form.errors.email)"
                                 :error-message="form.errors.email"
@@ -260,6 +260,8 @@ const form = useForm({
     agama: '',
     pekerjaan: '',
 });
+
+const isAdminRole = computed(() => form.role === 'admin');
 
 const getFirstErrorMessage = (errors: Record<string, string | string[]>, fallback: string) => {
     const value = Object.values(errors)[0];

@@ -16,7 +16,7 @@
                     <div class="mb-6 flex flex-col gap-4 border-b border-neutral-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 class="text-xl font-bold text-neutral-900">{{ user.name }}</h2>
-                            <p class="mt-1 text-sm text-neutral-600">{{ user.email }}</p>
+                            <p class="mt-1 text-sm text-neutral-600">{{ user.email || '-' }}</p>
                         </div>
                         <span :class="roleBadgeClass">
                             {{ primaryRoleName }}
@@ -85,7 +85,7 @@ interface RoleSummary {
 interface UserDetail {
     uuid: string;
     name: string;
-    email: string;
+    email: string | null;
     nik?: string | null;
     nokk?: string | null;
     alamat?: string | null;

@@ -11,6 +11,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
   setup(__props) {
     const form = useForm({
       name: "",
+      nik: "",
       email: "",
       password: "",
       password_confirmation: ""
@@ -49,18 +50,55 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               "error-message": unref(form).errors.name
             }, null, _parent2, _scopeId));
             _push2(ssrRenderComponent(_sfc_main$2, {
+              id: "nik",
+              name: "nik",
+              type: "text",
+              modelValue: unref(form).nik,
+              "onUpdate:modelValue": ($event) => unref(form).nik = $event,
+              label: "NIK (16 Digit)",
+              placeholder: "Masukkan 16 digit NIK",
+              inputmode: "numeric",
+              maxlength: "16",
+              pattern: "[0-9]{16}",
+              required: "",
+              autocomplete: "off",
+              "has-error": Boolean(unref(form).errors.nik),
+              "error-message": unref(form).errors.nik
+            }, {
+              helper: withCtx((_2, _push3, _parent3, _scopeId2) => {
+                if (_push3) {
+                  _push3(`Masukkan 16 digit angka sesuai KTP.`);
+                } else {
+                  return [
+                    createTextVNode("Masukkan 16 digit angka sesuai KTP.")
+                  ];
+                }
+              }),
+              _: 1
+            }, _parent2, _scopeId));
+            _push2(ssrRenderComponent(_sfc_main$2, {
               id: "email",
               name: "email",
               type: "email",
               modelValue: unref(form).email,
               "onUpdate:modelValue": ($event) => unref(form).email = $event,
-              label: "Alamat Email",
-              placeholder: "nama@email.com",
-              required: "",
+              label: "Alamat Email (opsional)",
+              placeholder: "nama@email.com (boleh dikosongkan)",
               autocomplete: "username",
               "has-error": Boolean(unref(form).errors.email),
               "error-message": unref(form).errors.email
-            }, null, _parent2, _scopeId));
+            }, {
+              helper: withCtx((_2, _push3, _parent3, _scopeId2) => {
+                if (_push3) {
+                  _push3(`Opsional. Jika dikosongkan, masuk cukup menggunakan NIK dan kata sandi.`);
+                } else {
+                  return [
+                    createTextVNode("Opsional. Jika dikosongkan, masuk cukup menggunakan NIK dan kata sandi.")
+                  ];
+                }
+              }),
+              _: 1
+            }, _parent2, _scopeId));
             _push2(ssrRenderComponent(_sfc_main$2, {
               id: "password",
               name: "password",
@@ -152,18 +190,43 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       "error-message": unref(form).errors.name
                     }, null, 8, ["modelValue", "onUpdate:modelValue", "has-error", "error-message"]),
                     createVNode(_sfc_main$2, {
+                      id: "nik",
+                      name: "nik",
+                      type: "text",
+                      modelValue: unref(form).nik,
+                      "onUpdate:modelValue": ($event) => unref(form).nik = $event,
+                      label: "NIK (16 Digit)",
+                      placeholder: "Masukkan 16 digit NIK",
+                      inputmode: "numeric",
+                      maxlength: "16",
+                      pattern: "[0-9]{16}",
+                      required: "",
+                      autocomplete: "off",
+                      "has-error": Boolean(unref(form).errors.nik),
+                      "error-message": unref(form).errors.nik
+                    }, {
+                      helper: withCtx(() => [
+                        createTextVNode("Masukkan 16 digit angka sesuai KTP.")
+                      ]),
+                      _: 1
+                    }, 8, ["modelValue", "onUpdate:modelValue", "has-error", "error-message"]),
+                    createVNode(_sfc_main$2, {
                       id: "email",
                       name: "email",
                       type: "email",
                       modelValue: unref(form).email,
                       "onUpdate:modelValue": ($event) => unref(form).email = $event,
-                      label: "Alamat Email",
-                      placeholder: "nama@email.com",
-                      required: "",
+                      label: "Alamat Email (opsional)",
+                      placeholder: "nama@email.com (boleh dikosongkan)",
                       autocomplete: "username",
                       "has-error": Boolean(unref(form).errors.email),
                       "error-message": unref(form).errors.email
-                    }, null, 8, ["modelValue", "onUpdate:modelValue", "has-error", "error-message"]),
+                    }, {
+                      helper: withCtx(() => [
+                        createTextVNode("Opsional. Jika dikosongkan, masuk cukup menggunakan NIK dan kata sandi.")
+                      ]),
+                      _: 1
+                    }, 8, ["modelValue", "onUpdate:modelValue", "has-error", "error-message"]),
                     createVNode(_sfc_main$2, {
                       id: "password",
                       name: "password",

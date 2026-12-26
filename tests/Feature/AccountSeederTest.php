@@ -154,3 +154,64 @@ test('seeded warga can authenticate with configured credentials', function () {
 
     $this->assertAuthenticatedAs(User::where('email', 'warga@example.test')->firstOrFail());
 });
+
+test('account seeder provisions warga with nik only when warga email is omitted', function () {
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => '',
+        'services.bootstrap_accounts.warga.nik' => '1471010101900055',
+        'services.bootstrap_accounts.warga.password' => 'warga-nik-password',
+    ]);
+
+    $this->seed(RoleSeeder::class);
+    $this->seed(UserSeeder::class);
+
+    $warga = User::where('nik', '1471010101900055')->firstOrFail();
+
+    expect($warga->email)->toBeNull()
+        ->and($warga->hasRole('warga'))->toBeTrue();
+
+    $this->post('/login', [
+        'login_type' => 'nik',
+        'nik' => '1471010101900055',
+        'password' => 'warga-nik-password',
+    ])->assertRedirect(route('pengajuan.riwayat'));
+
+    $this->assertAuthenticatedAs($warga);
+});
+
+test('account seeder rejects invalid warga nik format', function () {
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => '',
+        'services.bootstrap_accounts.warga.nik' => '12345',
+        'services.bootstrap_accounts.warga.password' => 'warga-nik-password',
+    ]);
+
+    $this->seed(RoleSeeder::class);
+
+    expect(fn () => $this->seed(UserSeeder::class))
+        ->toThrow(RuntimeException::class, 'Bootstrap warga NIK must be 16 digits.');
+});
+
+test('account seeder rejects warga nik that matches an existing admin account', function () {
+    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'nik' => '1471010101900099',
+    ]);
+    $admin->assignRole('admin');
+
+    config([
+        'services.bootstrap_accounts.admin.email' => 'admin@example.test',
+        'services.bootstrap_accounts.admin.password' => 'admin-test-password',
+        'services.bootstrap_accounts.warga.email' => '',
+        'services.bootstrap_accounts.warga.nik' => '1471010101900099',
+        'services.bootstrap_accounts.warga.password' => 'warga-nik-password',
+    ]);
+
+    expect(fn () => $this->seed(UserSeeder::class))
+        ->toThrow(RuntimeException::class, 'Bootstrap warga NIK must not match an admin account.');
+});

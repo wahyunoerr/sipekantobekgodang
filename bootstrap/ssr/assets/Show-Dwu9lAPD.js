@@ -1,6 +1,6 @@
 import { defineComponent, computed, unref, withCtx, createTextVNode, createVNode, toDisplayString, openBlock, createBlock, Fragment, renderList, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent, ssrInterpolate, ssrRenderList } from "vue/server-renderer";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { usePage, Head, Link } from "@inertiajs/vue3";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
 const _sfc_main = /* @__PURE__ */ defineComponent({

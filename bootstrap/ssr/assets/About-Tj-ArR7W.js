@@ -1,6 +1,6 @@
 import { defineComponent, unref, withCtx, createVNode, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent } from "vue/server-renderer";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { Head } from "@inertiajs/vue3";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
 const _sfc_main = /* @__PURE__ */ defineComponent({

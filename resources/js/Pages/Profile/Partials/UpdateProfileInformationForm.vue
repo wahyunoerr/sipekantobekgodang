@@ -26,15 +26,22 @@
                 name="email"
                 type="email"
                 v-model="form.email"
-                label="Alamat Email"
-                placeholder="nama@email.com"
-                required
+                :label="isEmailRequired ? 'Alamat Email' : 'Alamat Email (opsional)'"
+                :placeholder="isEmailRequired ? 'nama@email.com' : 'nama@email.com (boleh dikosongkan)'"
+                :required="isEmailRequired"
                 autocomplete="username"
                 :has-error="Boolean(form.errors.email)"
                 :error-message="form.errors.email"
-            />
+            >
+                <template v-if="!isEmailRequired" #helper>
+                    Opsional. Jika dikosongkan, masuk cukup menggunakan NIK dan kata sandi.
+                </template>
+                <template v-else-if="!isAdmin" #helper>
+                    Wajib diisi karena akun Anda belum memiliki NIK untuk masuk.
+                </template>
+            </BaseInput>
 
-            <div v-if="mustVerifyEmail && user.email_verified_at === null" class="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+            <div v-if="mustVerifyEmail && user.email && user.email_verified_at === null" class="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
                 <p>
                     Alamat email Anda belum diverifikasi.
                     <Link
@@ -89,8 +96,10 @@ import { computed } from 'vue';
 
 interface AuthenticatedUser {
     name: string;
-    email: string;
+    email: string | null;
     email_verified_at: string | null;
+    has_nik?: boolean;
+    roles?: string[];
 }
 
 interface ProfilePageProps {
@@ -107,10 +116,13 @@ defineProps<{
 
 const page = usePage<ProfilePageProps>();
 const user = computed(() => page.props.auth.user);
+const isAdmin = computed(() => user.value?.roles?.includes('admin') ?? false);
+const hasNik = computed(() => Boolean(user.value?.has_nik));
+const isEmailRequired = computed(() => isAdmin.value || !hasNik.value);
 
 const form = useForm({
-    name: user.value.name,
-    email: user.value.email,
+    name: user.value?.name ?? '',
+    email: user.value?.email ?? '',
 });
 
 const updateProfile = () => {

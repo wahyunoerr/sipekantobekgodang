@@ -3,7 +3,7 @@ import { ssrRenderAttrs, ssrRenderComponent, ssrRenderAttr, ssrRenderClass, ssrI
 import { _ as _sfc_main$3 } from "./BaseButton-Be2AQ8dW.js";
 import { _ as _sfc_main$2 } from "./BaseInput-Bg1vzM58.js";
 import { t as toast } from "./useToast-CnMoWclk.js";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { usePage, useForm, Head, Link } from "@inertiajs/vue3";
 import "sweetalert2";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
@@ -29,6 +29,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       agama: "",
       pekerjaan: ""
     });
+    const isAdminRole = computed(() => form.role === "admin");
     const getFirstErrorMessage = (errors, fallback) => {
       const value = Object.values(errors)[0];
       if (Array.isArray(value)) return value[0] || fallback;
@@ -95,9 +96,9 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               type: "email",
               modelValue: unref(form).email,
               "onUpdate:modelValue": ($event) => unref(form).email = $event,
-              label: "Alamat Email",
-              placeholder: "nama@email.com",
-              required: "",
+              label: isAdminRole.value ? "Alamat Email" : "Email (opsional bila NIK diisi)",
+              placeholder: isAdminRole.value ? "nama@email.com" : "nama@email.com (boleh dikosongkan)",
+              required: isAdminRole.value,
               autocomplete: "email",
               "has-error": Boolean(unref(form).errors.email),
               "error-message": unref(form).errors.email
@@ -305,13 +306,13 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                         type: "email",
                         modelValue: unref(form).email,
                         "onUpdate:modelValue": ($event) => unref(form).email = $event,
-                        label: "Alamat Email",
-                        placeholder: "nama@email.com",
-                        required: "",
+                        label: isAdminRole.value ? "Alamat Email" : "Email (opsional bila NIK diisi)",
+                        placeholder: isAdminRole.value ? "nama@email.com" : "nama@email.com (boleh dikosongkan)",
+                        required: isAdminRole.value,
                         autocomplete: "email",
                         "has-error": Boolean(unref(form).errors.email),
                         "error-message": unref(form).errors.email
-                      }, null, 8, ["modelValue", "onUpdate:modelValue", "has-error", "error-message"]),
+                      }, null, 8, ["modelValue", "onUpdate:modelValue", "label", "placeholder", "required", "has-error", "error-message"]),
                       createVNode("div", { class: "mb-4" }, [
                         createVNode("label", {
                           for: "role",

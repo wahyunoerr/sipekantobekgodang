@@ -34,7 +34,8 @@ class RegisteredUserController extends Controller
         $user = DB::transaction(function () use ($validated): User {
             $resident = User::create([
                 'name' => $validated['name'],
-                'email' => $validated['email'],
+                'nik' => $validated['nik'],
+                'email' => $validated['email'] ?? null,
                 'password' => Hash::make($validated['password']),
             ]);
 

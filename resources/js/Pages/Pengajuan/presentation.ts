@@ -118,7 +118,7 @@ export interface Submission {
     id: number;
     uuid?: string;
     user_id?: number;
-    user?: { id: number; name: string; email?: string };
+    user?: { id: number; name: string; email?: string | null };
     status: string;
     created_at?: string;
     submitted_at?: string | null;

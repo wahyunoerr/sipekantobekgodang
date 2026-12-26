@@ -1,4 +1,4 @@
-import { defineComponent, computed, unref, withCtx, createTextVNode, useSSRContext } from "vue";
+import { defineComponent, computed, unref, createSlots, withCtx, createTextVNode, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderAttr, ssrRenderComponent, ssrRenderStyle } from "vue/server-renderer";
 import { _ as _sfc_main$2 } from "./BaseButton-Be2AQ8dW.js";
 import { _ as _sfc_main$1 } from "./BaseInput-Bg1vzM58.js";
@@ -11,11 +11,21 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     status: {}
   },
   setup(__props) {
+    var _a, _b;
     const page = usePage();
     const user = computed(() => page.props.auth.user);
+    const isAdmin = computed(() => {
+      var _a2, _b2;
+      return ((_b2 = (_a2 = user.value) == null ? void 0 : _a2.roles) == null ? void 0 : _b2.includes("admin")) ?? false;
+    });
+    const hasNik = computed(() => {
+      var _a2;
+      return Boolean((_a2 = user.value) == null ? void 0 : _a2.has_nik);
+    });
+    const isEmailRequired = computed(() => isAdmin.value || !hasNik.value);
     const form = useForm({
-      name: user.value.name,
-      email: user.value.email
+      name: ((_a = user.value) == null ? void 0 : _a.name) ?? "",
+      email: ((_b = user.value) == null ? void 0 : _b.email) ?? ""
     });
     return (_ctx, _push, _parent, _attrs) => {
       _push(`<section${ssrRenderAttrs(_attrs)}><header><h2 class="text-lg font-semibold text-neutral-900">Informasi Profil</h2><p class="mt-1 text-sm text-neutral-600"> Perbarui informasi profil dan alamat email akun Anda. </p></header><form${ssrRenderAttr("aria-busy", unref(form).processing)} class="mt-6 space-y-5">`);
@@ -38,14 +48,40 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         type: "email",
         modelValue: unref(form).email,
         "onUpdate:modelValue": ($event) => unref(form).email = $event,
-        label: "Alamat Email",
-        placeholder: "nama@email.com",
-        required: "",
+        label: isEmailRequired.value ? "Alamat Email" : "Alamat Email (opsional)",
+        placeholder: isEmailRequired.value ? "nama@email.com" : "nama@email.com (boleh dikosongkan)",
+        required: isEmailRequired.value,
         autocomplete: "username",
         "has-error": Boolean(unref(form).errors.email),
         "error-message": unref(form).errors.email
-      }, null, _parent));
-      if (__props.mustVerifyEmail && user.value.email_verified_at === null) {
+      }, createSlots({ _: 2 }, [
+        !isEmailRequired.value ? {
+          name: "helper",
+          fn: withCtx((_, _push2, _parent2, _scopeId) => {
+            if (_push2) {
+              _push2(` Opsional. Jika dikosongkan, masuk cukup menggunakan NIK dan kata sandi. `);
+            } else {
+              return [
+                createTextVNode(" Opsional. Jika dikosongkan, masuk cukup menggunakan NIK dan kata sandi. ")
+              ];
+            }
+          }),
+          key: "0"
+        } : !isAdmin.value ? {
+          name: "helper",
+          fn: withCtx((_, _push2, _parent2, _scopeId) => {
+            if (_push2) {
+              _push2(` Wajib diisi karena akun Anda belum memiliki NIK untuk masuk. `);
+            } else {
+              return [
+                createTextVNode(" Wajib diisi karena akun Anda belum memiliki NIK untuk masuk. ")
+              ];
+            }
+          }),
+          key: "1"
+        } : void 0
+      ]), _parent));
+      if (__props.mustVerifyEmail && user.value.email && user.value.email_verified_at === null) {
         _push(`<div class="rounded-lg bg-amber-50 p-4 text-sm text-amber-800"><p> Alamat email Anda belum diverifikasi. `);
         _push(ssrRenderComponent(unref(Link), {
           href: _ctx.route("verification.send"),

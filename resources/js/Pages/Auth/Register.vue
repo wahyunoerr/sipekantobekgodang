@@ -25,17 +25,35 @@
                             :error-message="form.errors.name"
                         />
                         <BaseInput
+                            id="nik"
+                            name="nik"
+                            type="text"
+                            v-model="form.nik"
+                            label="NIK (16 Digit)"
+                            placeholder="Masukkan 16 digit NIK"
+                            inputmode="numeric"
+                            maxlength="16"
+                            pattern="[0-9]{16}"
+                            required
+                            autocomplete="off"
+                            :has-error="Boolean(form.errors.nik)"
+                            :error-message="form.errors.nik"
+                        >
+                            <template #helper>Masukkan 16 digit angka sesuai KTP.</template>
+                        </BaseInput>
+                        <BaseInput
                             id="email"
                             name="email"
                             type="email"
                             v-model="form.email"
-                            label="Alamat Email"
-                            placeholder="nama@email.com"
-                            required
+                            label="Alamat Email (opsional)"
+                            placeholder="nama@email.com (boleh dikosongkan)"
                             autocomplete="username"
                             :has-error="Boolean(form.errors.email)"
                             :error-message="form.errors.email"
-                        />
+                        >
+                            <template #helper>Opsional. Jika dikosongkan, masuk cukup menggunakan NIK dan kata sandi.</template>
+                        </BaseInput>
                         <BaseInput
                             id="password"
                             name="password"
@@ -94,6 +112,7 @@ import { nextTick } from 'vue';
 
 const form = useForm({
     name: '',
+    nik: '',
     email: '',
     password: '',
     password_confirmation: '',

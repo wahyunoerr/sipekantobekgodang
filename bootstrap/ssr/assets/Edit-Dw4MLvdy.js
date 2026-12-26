@@ -1,18 +1,21 @@
-import { defineComponent, unref, withCtx, createTextVNode, createVNode, withModifiers, useSSRContext } from "vue";
+import { defineComponent, computed, unref, withCtx, createTextVNode, createVNode, withModifiers, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent, ssrRenderAttr } from "vue/server-renderer";
 import { _ as _sfc_main$3 } from "./BaseButton-Be2AQ8dW.js";
 import { _ as _sfc_main$2 } from "./BaseInput-Bg1vzM58.js";
 import { t as toast } from "./useToast-CnMoWclk.js";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
-import { useForm, Head, Link } from "@inertiajs/vue3";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
+import { usePage, useForm, Head, Link } from "@inertiajs/vue3";
 import "sweetalert2";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
 const _sfc_main = /* @__PURE__ */ defineComponent({
-  __name: "Create",
+  __name: "Edit",
   __ssrInlineRender: true,
   setup(__props) {
+    var _a;
+    const page = usePage();
+    const formType = computed(() => page.props.jenisForm);
     const form = useForm({
-      name: ""
+      name: ((_a = formType.value) == null ? void 0 : _a.name) ?? ""
     });
     const getFirstErrorMessage = (errors, fallback) => {
       const value = errors.name ?? Object.values(errors)[0];
@@ -21,35 +24,35 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     };
     const submit = () => {
       if (form.processing) return;
-      form.post(route("jenis-forms.store"), {
+      form.put(route("jenis-forms.update", formType.value.id), {
         preserveScroll: true,
         onSuccess: () => {
-          toast.success("Jenis form berhasil ditambahkan.");
+          toast.success("Jenis form berhasil diperbarui.");
         },
         onError: (errors) => {
-          toast.error(getFirstErrorMessage(errors, "Gagal menambahkan jenis form. Periksa kembali data Anda."));
+          toast.error(getFirstErrorMessage(errors, "Gagal memperbarui jenis form. Periksa kembali data Anda."));
         }
       });
     };
     return (_ctx, _push, _parent, _attrs) => {
       _push(`<div${ssrRenderAttrs(_attrs)}>`);
-      _push(ssrRenderComponent(unref(Head), { title: "Tambah Jenis Form" }, null, _parent));
+      _push(ssrRenderComponent(unref(Head), { title: "Ubah Jenis Form" }, null, _parent));
       _push(ssrRenderComponent(_sfc_main$1, null, {
         header: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(`<h1 class="section-title"${_scopeId}>Tambah Jenis Form</h1>`);
+            _push2(`<h1 class="section-title"${_scopeId}>Ubah Jenis Form</h1>`);
           } else {
             return [
-              createVNode("h1", { class: "section-title" }, "Tambah Jenis Form")
+              createVNode("h1", { class: "section-title" }, "Ubah Jenis Form")
             ];
           }
         }),
         description: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(`<p class="section-subtitle"${_scopeId}>Tambahkan kategori formulir baru untuk layanan surat.</p>`);
+            _push2(`<p class="section-subtitle"${_scopeId}>Perbarui informasi kategori formulir surat.</p>`);
           } else {
             return [
-              createVNode("p", { class: "section-subtitle" }, "Tambahkan kategori formulir baru untuk layanan surat.")
+              createVNode("p", { class: "section-subtitle" }, "Perbarui informasi kategori formulir surat.")
             ];
           }
         }),
@@ -92,10 +95,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             }, {
               default: withCtx((_2, _push3, _parent3, _scopeId2) => {
                 if (_push3) {
-                  _push3(` Simpan Jenis Form `);
+                  _push3(` Simpan Perubahan `);
                 } else {
                   return [
-                    createTextVNode(" Simpan Jenis Form ")
+                    createTextVNode(" Simpan Perubahan ")
                   ];
                 }
               }),
@@ -140,7 +143,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                         disabled: unref(form).processing
                       }, {
                         default: withCtx(() => [
-                          createTextVNode(" Simpan Jenis Form ")
+                          createTextVNode(" Simpan Perubahan ")
                         ]),
                         _: 1
                       }, 8, ["is-loading", "disabled"])
@@ -160,7 +163,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
 const _sfc_setup = _sfc_main.setup;
 _sfc_main.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("resources/js/Pages/JenisForms/Create.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("resources/js/Pages/JenisForms/Edit.vue");
   return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
 };
 export {

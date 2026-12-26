@@ -32,9 +32,9 @@
                                 name="email"
                                 type="email"
                                 v-model="form.email"
-                                label="Alamat Email"
-                                placeholder="nama@email.com"
-                                required
+                                :label="isAdminRole ? 'Alamat Email' : 'Email (opsional bila NIK diisi)'"
+                                :placeholder="isAdminRole ? 'nama@email.com' : 'nama@email.com (boleh dikosongkan)'"
+                                :required="isAdminRole"
                                 autocomplete="email"
                                 :has-error="Boolean(form.errors.email)"
                                 :error-message="form.errors.email"
@@ -86,6 +86,7 @@
                                 v-model="form.nik"
                                 label="NIK"
                                 placeholder="16 digit NIK"
+                                :required="!isAdminRole && !form.email.trim()"
                                 inputmode="numeric"
                                 maxlength="16"
                                 :has-error="Boolean(form.errors.nik)"
@@ -155,7 +156,7 @@
                                 :has-error="Boolean(form.errors.password)"
                                 :error-message="form.errors.password"
                             >
-                                <template #helper>Minimal 8 karakter jika ingin mengganti kata sandi.</template>
+                                <template #helper>Kosongkan jika tidak ingin mengubah kata sandi akun.</template>
                             </BaseInput>
 
                             <BaseInput
@@ -224,7 +225,7 @@ interface EditableUser {
     id: number;
     uuid: string;
     name: string;
-    email: string;
+    email: string | null;
     nik?: string | null;
     nokk?: string | null;
     alamat?: string | null;
@@ -266,6 +267,8 @@ const form = useForm({
     agama: user.value?.agama ?? '',
     pekerjaan: user.value?.pekerjaan ?? '',
 });
+
+const isAdminRole = computed(() => form.role === 'admin');
 
 const getFirstErrorMessage = (errors: Record<string, string | string[]>, fallback: string) => {
     const value = Object.values(errors)[0];

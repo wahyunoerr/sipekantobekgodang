@@ -1,10 +1,10 @@
 import { defineComponent, unref, withCtx, createVNode, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent } from "vue/server-renderer";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { Head } from "@inertiajs/vue3";
 import _sfc_main$4 from "./DeleteUserForm-iZioWcwx.js";
 import _sfc_main$3 from "./UpdatePasswordForm-Gq20i-_j.js";
-import _sfc_main$2 from "./UpdateProfileInformationForm-CYYqk-d6.js";
+import _sfc_main$2 from "./UpdateProfileInformationForm-BvsBlm4S.js";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
 import "./BaseButton-Be2AQ8dW.js";
 import "./BaseInput-Bg1vzM58.js";

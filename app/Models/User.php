@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Traits\HasNotifications;
 use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
+use Illuminate\Auth\Notifications\VerifyEmail as VerifyEmailNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -70,6 +71,15 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token): void
     {
         $this->notifyViaChannels(new ResetPasswordNotification($token));
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        if (blank($this->email)) {
+            return;
+        }
+
+        $this->notifyViaChannels(new VerifyEmailNotification);
     }
 
     protected static function boot()

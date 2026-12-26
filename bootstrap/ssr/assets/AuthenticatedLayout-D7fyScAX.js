@@ -27,8 +27,8 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
       return ((_a = currentUser.value) == null ? void 0 : _a.name) ?? "Pengguna";
     });
     const userEmail = computed(() => {
-      var _a;
-      return ((_a = currentUser.value) == null ? void 0 : _a.email) ?? "";
+      var _a, _b;
+      return ((_b = (_a = currentUser.value) == null ? void 0 : _a.email) == null ? void 0 : _b.trim()) || "Akun Warga";
     });
     const userInitial = computed(() => {
       const trimmedName = userName.value.trim();
@@ -129,42 +129,42 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
       document.removeEventListener("keydown", handleKeydown);
     });
     return (_ctx, _push, _parent, _attrs) => {
-      _push(`<header${ssrRenderAttrs(mergeProps({ class: "fixed left-0 right-0 top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:left-64" }, _attrs))} data-v-ba5af24d><div class="mx-auto flex h-16 items-center justify-between px-3 sm:px-6 lg:px-8" data-v-ba5af24d><div class="flex items-center gap-2" data-v-ba5af24d><button type="button" class="rounded-lg p-2 text-neutral-600 hover:bg-neutral-100 lg:hidden" aria-label="Buka navigasi" data-v-ba5af24d><svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-ba5af24d><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" data-v-ba5af24d></path></svg></button><div class="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white p-1 shadow-sm lg:hidden" data-v-ba5af24d><img src="/tobekgodang.png" alt="Logo Tobek Godang" class="h-full w-full object-contain" data-v-ba5af24d></div></div><div class="flex items-center gap-3" data-v-ba5af24d>`);
+      _push(`<header${ssrRenderAttrs(mergeProps({ class: "fixed left-0 right-0 top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:left-64" }, _attrs))} data-v-22dd2a30><div class="mx-auto flex h-16 items-center justify-between px-3 sm:px-6 lg:px-8" data-v-22dd2a30><div class="flex items-center gap-2" data-v-22dd2a30><button type="button" class="rounded-lg p-2 text-neutral-600 hover:bg-neutral-100 lg:hidden" aria-label="Buka navigasi" data-v-22dd2a30><svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-22dd2a30><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" data-v-22dd2a30></path></svg></button><div class="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white p-1 shadow-sm lg:hidden" data-v-22dd2a30><img src="/tobekgodang.png" alt="Logo Tobek Godang" class="h-full w-full object-contain" data-v-22dd2a30></div></div><div class="flex items-center gap-3" data-v-22dd2a30>`);
       if (currentUser.value) {
-        _push(`<div class="relative" data-v-ba5af24d><button type="button" class="relative flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition-colors hover:bg-neutral-200 hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500" aria-label="Notifikasi"${ssrRenderAttr("aria-expanded", isNotificationMenuOpen.value)} data-v-ba5af24d><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-ba5af24d><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" data-v-ba5af24d></path></svg>`);
+        _push(`<div class="relative" data-v-22dd2a30><button type="button" class="relative flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition-colors hover:bg-neutral-200 hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500" aria-label="Notifikasi"${ssrRenderAttr("aria-expanded", isNotificationMenuOpen.value)} data-v-22dd2a30><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-22dd2a30><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" data-v-22dd2a30></path></svg>`);
         if (unreadCount.value > 0) {
-          _push(`<span class="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-xs font-medium text-white" data-v-ba5af24d>${ssrInterpolate(unreadCount.value > 9 ? "9+" : unreadCount.value)}</span>`);
+          _push(`<span class="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-xs font-medium text-white" data-v-22dd2a30>${ssrInterpolate(unreadCount.value > 9 ? "9+" : unreadCount.value)}</span>`);
         } else {
           _push(`<!---->`);
         }
         _push(`</button>`);
         if (isNotificationMenuOpen.value) {
-          _push(`<div class="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out]" data-v-ba5af24d><div class="flex items-center justify-between border-b border-neutral-100 px-4 py-3" data-v-ba5af24d><h3 class="text-sm font-semibold text-neutral-900" data-v-ba5af24d>Notifikasi</h3>`);
+          _push(`<div class="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out]" data-v-22dd2a30><div class="flex items-center justify-between border-b border-neutral-100 px-4 py-3" data-v-22dd2a30><h3 class="text-sm font-semibold text-neutral-900" data-v-22dd2a30>Notifikasi</h3>`);
           if (unreadCount.value > 0) {
-            _push(`<button type="button" class="text-xs font-medium text-primary-600 hover:text-primary-700" data-v-ba5af24d> Tandai semua dibaca </button>`);
+            _push(`<button type="button" class="text-xs font-medium text-primary-600 hover:text-primary-700" data-v-22dd2a30> Tandai semua dibaca </button>`);
           } else {
             _push(`<!---->`);
           }
-          _push(`</div><div class="max-h-96 overflow-y-auto" data-v-ba5af24d>`);
+          _push(`</div><div class="max-h-96 overflow-y-auto" data-v-22dd2a30>`);
           if (notifications.value.length === 0) {
-            _push(`<div class="px-4 py-8 text-center text-sm text-neutral-500" data-v-ba5af24d> Tidak ada notifikasi </div>`);
+            _push(`<div class="px-4 py-8 text-center text-sm text-neutral-500" data-v-22dd2a30> Tidak ada notifikasi </div>`);
           } else {
-            _push(`<div class="divide-y divide-neutral-100" data-v-ba5af24d><!--[-->`);
+            _push(`<div class="divide-y divide-neutral-100" data-v-22dd2a30><!--[-->`);
             ssrRenderList(notifications.value, (notification) => {
-              _push(`<button type="button" class="block w-full px-4 py-3 text-left transition-colors hover:bg-neutral-50" data-v-ba5af24d><div class="flex items-start gap-3" data-v-ba5af24d><div class="${ssrRenderClass([
+              _push(`<button type="button" class="block w-full px-4 py-3 text-left transition-colors hover:bg-neutral-50" data-v-22dd2a30><div class="flex items-start gap-3" data-v-22dd2a30><div class="${ssrRenderClass([
                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
                 getNotificationIconClass(notification.type)
-              ])}" data-v-ba5af24d>`);
+              ])}" data-v-22dd2a30>`);
               if (notification.type === "pengajuan_status_changed") {
-                _push(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-ba5af24d><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" data-v-ba5af24d></path></svg>`);
+                _push(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-22dd2a30><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" data-v-22dd2a30></path></svg>`);
               } else if (notification.type === "pengajuan_submitted") {
-                _push(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-ba5af24d><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" data-v-ba5af24d></path></svg>`);
+                _push(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-22dd2a30><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" data-v-22dd2a30></path></svg>`);
               } else {
-                _push(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-ba5af24d><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" data-v-ba5af24d></path></svg>`);
+                _push(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-22dd2a30><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" data-v-22dd2a30></path></svg>`);
               }
-              _push(`</div><div class="min-w-0 flex-1" data-v-ba5af24d><p class="${ssrRenderClass([{ "font-semibold": !notification.read_at }, "text-sm text-neutral-900"])}" data-v-ba5af24d>${ssrInterpolate(getNotificationTitle(notification))}</p><p class="mt-0.5 truncate text-xs text-neutral-500" data-v-ba5af24d>${ssrInterpolate(getNotificationMessage(notification))}</p><p class="mt-1 text-xs text-neutral-400" data-v-ba5af24d>${ssrInterpolate(formatRelativeDate(notification.created_at))}</p></div>`);
+              _push(`</div><div class="min-w-0 flex-1" data-v-22dd2a30><p class="${ssrRenderClass([{ "font-semibold": !notification.read_at }, "text-sm text-neutral-900"])}" data-v-22dd2a30>${ssrInterpolate(getNotificationTitle(notification))}</p><p class="mt-0.5 truncate text-xs text-neutral-500" data-v-22dd2a30>${ssrInterpolate(getNotificationMessage(notification))}</p><p class="mt-1 text-xs text-neutral-400" data-v-22dd2a30>${ssrInterpolate(formatRelativeDate(notification.created_at))}</p></div>`);
               if (!notification.read_at) {
-                _push(`<div class="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary-500" aria-label="Belum dibaca" data-v-ba5af24d></div>`);
+                _push(`<div class="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary-500" aria-label="Belum dibaca" data-v-22dd2a30></div>`);
               } else {
                 _push(`<!---->`);
               }
@@ -172,7 +172,7 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
             });
             _push(`<!--]--></div>`);
           }
-          _push(`</div><div class="border-t border-neutral-100 px-4 py-3" data-v-ba5af24d>`);
+          _push(`</div><div class="border-t border-neutral-100 px-4 py-3" data-v-22dd2a30>`);
           _push(ssrRenderComponent(unref(Link), {
             href: _ctx.route("notifications.index"),
             class: "block text-center text-sm font-medium text-primary-600 hover:text-primary-700",
@@ -197,9 +197,9 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
       } else {
         _push(`<!---->`);
       }
-      _push(`<div class="relative" data-v-ba5af24d><button type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-200 focus:outline-none focus:ring-2 focus:ring-primary-500" aria-label="Menu pengguna"${ssrRenderAttr("aria-expanded", isUserMenuOpen.value)} data-v-ba5af24d>${ssrInterpolate(userInitial.value)}</button>`);
+      _push(`<div class="relative" data-v-22dd2a30><button type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-200 focus:outline-none focus:ring-2 focus:ring-primary-500" aria-label="Menu pengguna"${ssrRenderAttr("aria-expanded", isUserMenuOpen.value)} data-v-22dd2a30>${ssrInterpolate(userInitial.value)}</button>`);
       if (isUserMenuOpen.value) {
-        _push(`<div class="absolute right-0 z-50 mt-2 w-52 rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out]" data-v-ba5af24d><div class="border-b border-neutral-100 px-4 py-2.5" data-v-ba5af24d><p class="truncate text-sm font-medium text-neutral-900" data-v-ba5af24d>${ssrInterpolate(userName.value)}</p><p class="truncate text-xs text-neutral-500" data-v-ba5af24d>${ssrInterpolate(userEmail.value)}</p></div><div class="py-1" data-v-ba5af24d><button type="button" class="flex w-full items-center gap-3 px-4 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-primary-600 focus:bg-neutral-50 focus:text-primary-600 focus:outline-none" data-v-ba5af24d><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-ba5af24d><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" data-v-ba5af24d></path></svg> Profil </button>`);
+        _push(`<div class="absolute right-0 z-50 mt-2 w-52 rounded-lg border border-neutral-200 bg-white shadow-lg animate-[fade-in_0.2s_ease-out]" data-v-22dd2a30><div class="border-b border-neutral-100 px-4 py-2.5" data-v-22dd2a30><p class="truncate text-sm font-medium text-neutral-900" data-v-22dd2a30>${ssrInterpolate(userName.value)}</p><p class="truncate text-xs text-neutral-500" data-v-22dd2a30>${ssrInterpolate(userEmail.value)}</p></div><div class="py-1" data-v-22dd2a30><button type="button" class="flex w-full items-center gap-3 px-4 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-primary-600 focus:bg-neutral-50 focus:text-primary-600 focus:outline-none" data-v-22dd2a30><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-22dd2a30><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" data-v-22dd2a30></path></svg> Profil </button>`);
         _push(ssrRenderComponent(unref(Link), {
           href: _ctx.route("logout"),
           method: "post",
@@ -209,7 +209,7 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
         }, {
           default: withCtx((_, _push2, _parent2, _scopeId) => {
             if (_push2) {
-              _push2(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-ba5af24d${_scopeId}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" data-v-ba5af24d${_scopeId}></path></svg> Keluar `);
+              _push2(`<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" data-v-22dd2a30${_scopeId}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" data-v-22dd2a30${_scopeId}></path></svg> Keluar `);
             } else {
               return [
                 (openBlock(), createBlock("svg", {
@@ -246,7 +246,7 @@ _sfc_main$3.setup = (props, ctx) => {
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("resources/js/Layouts/Header.vue");
   return _sfc_setup$3 ? _sfc_setup$3(props, ctx) : void 0;
 };
-const Header = /* @__PURE__ */ _export_sfc(_sfc_main$3, [["__scopeId", "data-v-ba5af24d"]]);
+const Header = /* @__PURE__ */ _export_sfc(_sfc_main$3, [["__scopeId", "data-v-22dd2a30"]]);
 const _sfc_main$2 = /* @__PURE__ */ defineComponent({
   __name: "NavLink",
   __ssrInlineRender: true,

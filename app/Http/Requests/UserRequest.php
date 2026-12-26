@@ -18,23 +18,58 @@ class UserRequest extends FormRequest
     }
 
     /**
+     * Prepare input fields before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $updates = [];
+
+        if ($this->has('email') && is_string($this->input('email'))) {
+            $normalizedEmail = trim($this->input('email'));
+            $updates['email'] = $normalizedEmail === '' ? null : mb_strtolower($normalizedEmail);
+        }
+
+        if ($this->has('nik') && is_string($this->input('nik'))) {
+            $normalizedNik = trim($this->input('nik'));
+            $updates['nik'] = $normalizedNik === '' ? null : $normalizedNik;
+        }
+
+        if ($updates !== []) {
+            $this->merge($updates);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        $userId = $this->route('uuid')
-            ? User::query()->where('uuid', $this->route('uuid'))->value('id')
+        $targetUser = $this->route('uuid')
+            ? User::query()->where('uuid', $this->route('uuid'))->first(['id', 'nik'])
             : null;
+        $userId = $targetUser?->id;
         $biodataRequirement = $this->isMethod('post') ? 'required' : 'nullable';
+        $isAdminRole = $this->input('role') === 'admin';
+        $hasExistingNik = $targetUser !== null && filled($targetUser->nik);
+        $hasEmail = filled($this->input('email'));
+        $nikRequirement = (! $isAdminRole && ! $hasEmail && (! $hasExistingNik || $this->exists('nik')))
+            ? 'required_without:email'
+            : $biodataRequirement;
 
         return [
             'name' => 'required|string|max:255',
-            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($userId)],
+            'email' => [
+                $isAdminRole ? 'required' : 'nullable',
+                'email',
+                'string',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($userId),
+            ],
             'password' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
             'role' => 'required|string|exists:roles,name',
-            'nik' => [$biodataRequirement, 'digits:16', Rule::unique('users', 'nik')->ignore($userId)],
+            'nik' => [$nikRequirement, 'digits:16', Rule::unique('users', 'nik')->ignore($userId)],
             'nokk' => [$biodataRequirement, 'digits:16'],
             'alamat' => [$biodataRequirement, 'string'],
             'foto' => 'nullable|string',
@@ -59,8 +94,10 @@ class UserRequest extends FormRequest
             'name.required' => 'Nama wajib diisi.',
             'name.string' => 'Nama harus berupa teks.',
             'name.max' => 'Nama tidak boleh lebih dari 255 karakter.',
-            'email.required' => 'Email wajib diisi.',
+            'email.required' => 'Email wajib diisi untuk akun admin.',
             'email.email' => 'Email tidak valid.',
+            'email.string' => 'Email harus berupa teks.',
+            'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
             'email.unique' => 'Email sudah terdaftar.',
             'password.required' => 'Password wajib diisi.',
             'password.string' => 'Password harus berupa teks.',
@@ -69,6 +106,7 @@ class UserRequest extends FormRequest
             'role.string' => 'Peran harus berupa teks.',
             'role.exists' => 'Peran tidak valid.',
             'nik.required' => 'NIK wajib diisi.',
+            'nik.required_without' => 'NIK wajib diisi apabila alamat email dikosongkan.',
             'nik.digits' => 'NIK harus terdiri dari 16 angka.',
             'nik.unique' => 'NIK sudah terdaftar.',
             'nokk.required' => 'No KK wajib diisi.',

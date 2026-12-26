@@ -205,7 +205,7 @@ interface NotificationItem {
 
 interface AuthUser {
     name: string;
-    email: string;
+    email: string | null;
     unread_notifications_count: number;
     notifications: NotificationItem[];
 }
@@ -232,7 +232,7 @@ const isNotificationMenuOpen = ref(false);
 
 const currentUser = computed(() => page.props.auth?.user ?? null);
 const userName = computed(() => currentUser.value?.name ?? "Pengguna");
-const userEmail = computed(() => currentUser.value?.email ?? "");
+const userEmail = computed(() => currentUser.value?.email?.trim() || "Akun Warga");
 const userInitial = computed(() => {
     const trimmedName = userName.value.trim();
     return trimmedName ? trimmedName.charAt(0).toUpperCase() : "P";

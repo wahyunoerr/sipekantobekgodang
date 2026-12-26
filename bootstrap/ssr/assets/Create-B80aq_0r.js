@@ -3,7 +3,7 @@ import { ssrRenderAttrs, ssrRenderComponent, ssrRenderAttr } from "vue/server-re
 import { _ as _sfc_main$3 } from "./BaseButton-Be2AQ8dW.js";
 import { _ as _sfc_main$2 } from "./BaseInput-Bg1vzM58.js";
 import { t as toast } from "./useToast-CnMoWclk.js";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { useForm, Head, Link } from "@inertiajs/vue3";
 import "sweetalert2";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
@@ -21,35 +21,35 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     };
     const submit = () => {
       if (form.processing) return;
-      form.post(route("persyaratan.store"), {
+      form.post(route("roles.store"), {
         preserveScroll: true,
         onSuccess: () => {
-          toast.success("Persyaratan berhasil ditambahkan.");
+          toast.success("Role berhasil ditambahkan.");
         },
         onError: (errors) => {
-          toast.error(getFirstErrorMessage(errors, "Gagal menambahkan persyaratan. Periksa kembali data Anda."));
+          toast.error(getFirstErrorMessage(errors, "Gagal menambahkan role. Periksa kembali data Anda."));
         }
       });
     };
     return (_ctx, _push, _parent, _attrs) => {
       _push(`<div${ssrRenderAttrs(_attrs)}>`);
-      _push(ssrRenderComponent(unref(Head), { title: "Tambah Persyaratan" }, null, _parent));
+      _push(ssrRenderComponent(unref(Head), { title: "Tambah Role" }, null, _parent));
       _push(ssrRenderComponent(_sfc_main$1, null, {
         header: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(`<h1 class="section-title"${_scopeId}>Tambah Persyaratan</h1>`);
+            _push2(`<h1 class="section-title"${_scopeId}>Tambah Role</h1>`);
           } else {
             return [
-              createVNode("h1", { class: "section-title" }, "Tambah Persyaratan")
+              createVNode("h1", { class: "section-title" }, "Tambah Role")
             ];
           }
         }),
         description: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(`<p class="section-subtitle"${_scopeId}>Tambahkan dokumen persyaratan baru untuk pengajuan surat.</p>`);
+            _push2(`<p class="section-subtitle"${_scopeId}>Tambahkan peran baru untuk mengatur hak akses pengguna.</p>`);
           } else {
             return [
-              createVNode("p", { class: "section-subtitle" }, "Tambahkan dokumen persyaratan baru untuk pengajuan surat.")
+              createVNode("p", { class: "section-subtitle" }, "Tambahkan peran baru untuk mengatur hak akses pengguna.")
             ];
           }
         }),
@@ -61,8 +61,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               name: "name",
               modelValue: unref(form).name,
               "onUpdate:modelValue": ($event) => unref(form).name = $event,
-              label: "Nama Persyaratan",
-              placeholder: "Contoh: Fotokopi KTP",
+              label: "Nama Role",
+              placeholder: "Contoh: operator",
               required: "",
               autofocus: "",
               "has-error": Boolean(unref(form).errors.name),
@@ -70,7 +70,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             }, null, _parent2, _scopeId));
             _push2(`<div class="flex flex-col-reverse gap-3 border-t border-neutral-100 pt-5 sm:flex-row sm:justify-end"${_scopeId}>`);
             _push2(ssrRenderComponent(unref(Link), {
-              href: _ctx.route("persyaratan.index"),
+              href: _ctx.route("roles.index"),
               class: "btn-secondary text-center"
             }, {
               default: withCtx((_2, _push3, _parent3, _scopeId2) => {
@@ -92,10 +92,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             }, {
               default: withCtx((_2, _push3, _parent3, _scopeId2) => {
                 if (_push3) {
-                  _push3(` Simpan Persyaratan `);
+                  _push3(` Simpan Role `);
                 } else {
                   return [
-                    createTextVNode(" Simpan Persyaratan ")
+                    createTextVNode(" Simpan Role ")
                   ];
                 }
               }),
@@ -116,8 +116,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       name: "name",
                       modelValue: unref(form).name,
                       "onUpdate:modelValue": ($event) => unref(form).name = $event,
-                      label: "Nama Persyaratan",
-                      placeholder: "Contoh: Fotokopi KTP",
+                      label: "Nama Role",
+                      placeholder: "Contoh: operator",
                       required: "",
                       autofocus: "",
                       "has-error": Boolean(unref(form).errors.name),
@@ -125,7 +125,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                     }, null, 8, ["modelValue", "onUpdate:modelValue", "has-error", "error-message"]),
                     createVNode("div", { class: "flex flex-col-reverse gap-3 border-t border-neutral-100 pt-5 sm:flex-row sm:justify-end" }, [
                       createVNode(unref(Link), {
-                        href: _ctx.route("persyaratan.index"),
+                        href: _ctx.route("roles.index"),
                         class: "btn-secondary text-center"
                       }, {
                         default: withCtx(() => [
@@ -140,7 +140,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                         disabled: unref(form).processing
                       }, {
                         default: withCtx(() => [
-                          createTextVNode(" Simpan Persyaratan ")
+                          createTextVNode(" Simpan Role ")
                         ]),
                         _: 1
                       }, 8, ["is-loading", "disabled"])
@@ -160,7 +160,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
 const _sfc_setup = _sfc_main.setup;
 _sfc_main.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("resources/js/Pages/Persyaratan/Create.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("resources/js/Pages/Roles/Create.vue");
   return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
 };
 export {

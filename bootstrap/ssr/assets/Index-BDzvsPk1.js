@@ -1,9 +1,9 @@
 import { defineComponent, computed, ref, watch, unref, withCtx, createTextVNode, openBlock, createBlock, createVNode, withModifiers, withDirectives, vModelText, createCommentVNode, Fragment, renderList, toDisplayString, useSSRContext } from "vue";
-import { ssrRenderAttrs, ssrRenderComponent, ssrRenderAttr, ssrRenderList, ssrInterpolate, ssrIncludeBooleanAttr, ssrRenderClass } from "vue/server-renderer";
+import { ssrRenderAttrs, ssrRenderComponent, ssrRenderAttr, ssrRenderList, ssrInterpolate, ssrRenderClass, ssrIncludeBooleanAttr } from "vue/server-renderer";
 import { _ as _sfc_main$3 } from "./Pagination-CP8cZJfo.js";
 import { _ as _sfc_main$2 } from "./BaseButton-Be2AQ8dW.js";
 import { t as toast } from "./useToast-CnMoWclk.js";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { usePage, Head, Link, router } from "@inertiajs/vue3";
 import "sweetalert2";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
@@ -12,10 +12,14 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   setup(__props) {
     const page = usePage();
-    const requirementsPaginator = computed(() => page.props.persyaratans);
-    const requirements = computed(() => {
+    const usersPaginator = computed(() => page.props.users);
+    const users = computed(() => {
       var _a;
-      return ((_a = requirementsPaginator.value) == null ? void 0 : _a.data) ?? [];
+      return ((_a = usersPaginator.value) == null ? void 0 : _a.data) ?? [];
+    });
+    const currentUserId = computed(() => {
+      var _a, _b;
+      return ((_b = (_a = page.props.auth) == null ? void 0 : _a.user) == null ? void 0 : _b.id) ?? null;
     });
     const activeFilterQuery = computed(() => {
       var _a;
@@ -28,85 +32,109 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     });
     const getRowNumber = (index) => {
       var _a, _b;
-      const currentPage = ((_a = requirementsPaginator.value) == null ? void 0 : _a.current_page) ?? 1;
-      const perPage = ((_b = requirementsPaginator.value) == null ? void 0 : _b.per_page) ?? 10;
+      const currentPage = ((_a = usersPaginator.value) == null ? void 0 : _a.current_page) ?? 1;
+      const perPage = ((_b = usersPaginator.value) == null ? void 0 : _b.per_page) ?? 10;
       return (currentPage - 1) * perPage + index + 1;
     };
-    const isDeleteDisabled = (requirement) => {
-      return (requirement.jenis_surats_count ?? 0) > 0 || (requirement.berkas_count ?? 0) > 0;
+    const getUserInitial = (user) => {
+      return (user.name || "U").trim().charAt(0).toUpperCase();
     };
-    const getDeleteTooltip = (requirement) => {
-      if ((requirement.jenis_surats_count ?? 0) > 0) return "Persyaratan masih digunakan oleh jenis surat";
-      if ((requirement.berkas_count ?? 0) > 0) return "Persyaratan sudah memiliki berkas pengajuan";
-      return "Hapus Persyaratan";
+    const getUserAvatarColor = (user) => {
+      const palette = [
+        "bg-blue-100 text-blue-700",
+        "bg-emerald-100 text-emerald-700",
+        "bg-purple-100 text-purple-700",
+        "bg-indigo-100 text-indigo-700",
+        "bg-pink-100 text-pink-700",
+        "bg-teal-100 text-teal-700"
+      ];
+      const seed = typeof user.id === "number" ? user.id : user.name.length;
+      return palette[Math.abs(seed) % palette.length];
+    };
+    const maskNik = (nik) => {
+      if (!nik) return "—";
+      if (nik.length <= 3) return nik;
+      return `${nik.substring(0, 3)}****`;
+    };
+    const getPrimaryRoleName = (user) => {
+      return user.roles && user.roles.length > 0 ? user.roles[0].name : "Tanpa Role";
+    };
+    const getRoleBadgeClass = (user) => {
+      const roleName = getPrimaryRoleName(user).toLowerCase();
+      if (roleName === "admin") return "badge-primary";
+      if (roleName === "warga") return "badge-success";
+      return "badge-neutral";
+    };
+    const isCurrentUser = (user) => {
+      return currentUserId.value !== null && user.id === currentUserId.value;
     };
     const getFirstErrorMessage = (errors, fallback) => {
-      const value = errors.persyaratan ?? Object.values(errors)[0];
+      const value = errors.user ?? Object.values(errors)[0];
       if (Array.isArray(value)) return value[0] || fallback;
       return value || fallback;
     };
-    const searchRequirements = () => {
+    const searchUsers = () => {
       const query = searchQuery.value.trim();
-      router.get(route("persyaratan.index"), query ? { q: query } : {}, {
+      router.get(route("users.index"), query ? { q: query } : {}, {
         preserveState: true,
         replace: true
       });
     };
     const resetSearch = () => {
       searchQuery.value = "";
-      router.get(route("persyaratan.index"), {}, {
+      router.get(route("users.index"), {}, {
         preserveState: true,
         replace: true
       });
     };
-    const deleteRequirement = async (requirement) => {
-      if (isDeleteDisabled(requirement)) {
-        toast.warning(getDeleteTooltip(requirement));
+    const deleteUser = async (user) => {
+      if (isCurrentUser(user)) {
+        toast.warning("Anda tidak dapat menghapus akun yang sedang digunakan.");
         return;
       }
       const result = await toast.confirm({
-        title: "Hapus Persyaratan?",
-        text: `Persyaratan "${requirement.name}" akan dihapus permanen.`,
+        title: "Hapus Pengguna?",
+        text: `Pengguna "${user.name}" akan dihapus permanen.`,
         confirmButtonText: "Ya, Hapus",
         cancelButtonText: "Batal",
         icon: "warning"
       });
       if (!result.isConfirmed) return;
-      router.delete(route("persyaratan.destroy", requirement.id), {
+      router.delete(route("users.destroy", user.uuid), {
         preserveScroll: true,
         onSuccess: () => {
-          toast.success("Persyaratan berhasil dihapus.");
+          toast.success("Pengguna berhasil dihapus.");
         },
         onError: (errors) => {
-          toast.error(getFirstErrorMessage(errors, "Gagal menghapus persyaratan. Silakan coba lagi."));
+          toast.error(getFirstErrorMessage(errors, "Gagal menghapus pengguna. Silakan coba lagi."));
         }
       });
     };
     return (_ctx, _push, _parent, _attrs) => {
       _push(`<div${ssrRenderAttrs(_attrs)}>`);
-      _push(ssrRenderComponent(unref(Head), { title: "Persyaratan" }, null, _parent));
+      _push(ssrRenderComponent(unref(Head), { title: "Manajemen Pengguna" }, null, _parent));
       _push(ssrRenderComponent(_sfc_main$1, null, {
         header: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(`<h1 class="section-title"${_scopeId}>Persyaratan</h1>`);
+            _push2(`<h1 class="section-title"${_scopeId}>Manajemen Pengguna</h1>`);
           } else {
             return [
-              createVNode("h1", { class: "section-title" }, "Persyaratan")
+              createVNode("h1", { class: "section-title" }, "Manajemen Pengguna")
             ];
           }
         }),
         description: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(`<p class="section-subtitle"${_scopeId}>Kelola daftar dokumen persyaratan yang diperlukan pada layanan surat.</p>`);
+            _push2(`<p class="section-subtitle"${_scopeId}>Kelola data akun pengguna dan hak akses sistem.</p>`);
           } else {
             return [
-              createVNode("p", { class: "section-subtitle" }, "Kelola daftar dokumen persyaratan yang diperlukan pada layanan surat.")
+              createVNode("p", { class: "section-subtitle" }, "Kelola data akun pengguna dan hak akses sistem.")
             ];
           }
         }),
         default: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(`<div class="space-y-6"${_scopeId}><div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"${_scopeId}><form class="relative flex w-full items-center gap-2 sm:max-w-md"${_scopeId}><div class="relative flex-1"${_scopeId}><input${ssrRenderAttr("value", searchQuery.value)} type="search" placeholder="Cari nama persyaratan..." aria-label="Cari persyaratan" class="input-base pl-10 pr-4 py-2.5"${_scopeId}><div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-neutral-400"${_scopeId}><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"${_scopeId}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.35-5.65a7 7 0 11-14 0 7 7 0 0114 0z"${_scopeId}></path></svg></div></div>`);
+            _push2(`<div class="space-y-6"${_scopeId}><div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"${_scopeId}><form class="relative flex w-full items-center gap-2 sm:max-w-md"${_scopeId}><div class="relative flex-1"${_scopeId}><input${ssrRenderAttr("value", searchQuery.value)} type="search" placeholder="Cari nama, email, atau NIK..." aria-label="Cari pengguna" class="input-base pl-10 pr-4 py-2.5"${_scopeId}><div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-neutral-400"${_scopeId}><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"${_scopeId}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.35-5.65a7 7 0 11-14 0 7 7 0 0114 0z"${_scopeId}></path></svg></div></div>`);
             _push2(ssrRenderComponent(_sfc_main$2, {
               type: "submit",
               variant: "secondary",
@@ -148,12 +176,12 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             }
             _push2(`</form>`);
             _push2(ssrRenderComponent(unref(Link), {
-              href: _ctx.route("persyaratan.create"),
+              href: _ctx.route("users.create"),
               class: "btn-primary whitespace-nowrap py-2.5 px-5"
             }, {
               default: withCtx((_2, _push3, _parent3, _scopeId2) => {
                 if (_push3) {
-                  _push3(`<svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"${_scopeId2}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"${_scopeId2}></path></svg> Tambah Persyaratan `);
+                  _push3(`<svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"${_scopeId2}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"${_scopeId2}></path></svg> Tambah Pengguna `);
                 } else {
                   return [
                     (openBlock(), createBlock("svg", {
@@ -170,26 +198,26 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                         d: "M12 4v16m8-8H4"
                       })
                     ])),
-                    createTextVNode(" Tambah Persyaratan ")
+                    createTextVNode(" Tambah Pengguna ")
                   ];
                 }
               }),
               _: 1
             }, _parent2, _scopeId));
-            _push2(`</div><div class="card-base"${_scopeId}><div class="overflow-x-auto"${_scopeId}><table class="w-full text-left"${_scopeId}><thead${_scopeId}><tr class="border-b border-neutral-100 bg-neutral-50"${_scopeId}><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>No</th><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Nama Persyaratan</th><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Jenis Surat</th><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Berkas</th><th class="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Aksi</th></tr></thead><tbody class="divide-y divide-neutral-100"${_scopeId}>`);
-            if (requirements.value.length === 0) {
-              _push2(`<tr${_scopeId}><td colspan="5" class="px-6 py-12 text-center text-sm text-neutral-500"${_scopeId}> Tidak ada persyaratan yang ditemukan. Coba ubah kata kunci pencarian Anda. </td></tr>`);
+            _push2(`</div><div class="card-base"${_scopeId}><div class="overflow-x-auto"${_scopeId}><table class="w-full text-left"${_scopeId}><thead${_scopeId}><tr class="border-b border-neutral-100 bg-neutral-50"${_scopeId}><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>No</th><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Nama</th><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Email</th><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Role</th><th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>NIK</th><th class="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500"${_scopeId}>Aksi</th></tr></thead><tbody class="divide-y divide-neutral-100"${_scopeId}>`);
+            if (users.value.length === 0) {
+              _push2(`<tr${_scopeId}><td colspan="6" class="px-6 py-12 text-center text-sm text-neutral-500"${_scopeId}> Tidak ada pengguna yang ditemukan. Coba ubah kata kunci pencarian Anda. </td></tr>`);
             } else {
               _push2(`<!---->`);
             }
             _push2(`<!--[-->`);
-            ssrRenderList(requirements.value, (requirement, index) => {
-              _push2(`<tr class="transition-colors hover:bg-neutral-50"${_scopeId}><td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-500"${_scopeId}>${ssrInterpolate(getRowNumber(index))}</td><td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-neutral-900"${_scopeId}>${ssrInterpolate(requirement.name)}</td><td class="whitespace-nowrap px-6 py-4"${_scopeId}><span class="badge-neutral"${_scopeId}>${ssrInterpolate(requirement.jenis_surats_count ?? 0)} jenis surat</span></td><td class="whitespace-nowrap px-6 py-4"${_scopeId}><span class="badge-neutral"${_scopeId}>${ssrInterpolate(requirement.berkas_count ?? 0)} berkas</span></td><td class="whitespace-nowrap px-6 py-4 text-right"${_scopeId}><div class="flex items-center justify-end gap-1.5"${_scopeId}>`);
+            ssrRenderList(users.value, (user, index) => {
+              _push2(`<tr class="group transition-colors hover:bg-neutral-50"${_scopeId}><td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-500"${_scopeId}>${ssrInterpolate(getRowNumber(index))}</td><td class="px-6 py-4"${_scopeId}><div class="flex items-center gap-3"${_scopeId}><div class="${ssrRenderClass([getUserAvatarColor(user), "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold"])}"${_scopeId}>${ssrInterpolate(getUserInitial(user))}</div><span class="text-sm font-medium text-neutral-900 transition-colors group-hover:text-primary-600"${_scopeId}>${ssrInterpolate(user.name)}</span></div></td><td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700"${_scopeId}>${ssrInterpolate(user.email || "-")}</td><td class="whitespace-nowrap px-6 py-4"${_scopeId}><span class="${ssrRenderClass(getRoleBadgeClass(user))}"${_scopeId}>${ssrInterpolate(getPrimaryRoleName(user))}</span></td><td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700"${_scopeId}>${ssrInterpolate(maskNik(user.nik))}</td><td class="whitespace-nowrap px-6 py-4 text-right"${_scopeId}><div class="flex items-center justify-end gap-1.5"${_scopeId}>`);
               _push2(ssrRenderComponent(unref(Link), {
-                href: _ctx.route("persyaratan.show", requirement.id),
+                href: _ctx.route("users.show", user.uuid),
                 class: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600",
                 title: "Lihat Detail",
-                "aria-label": "Lihat detail persyaratan"
+                "aria-label": "Lihat detail pengguna"
               }, {
                 default: withCtx((_2, _push3, _parent3, _scopeId2) => {
                   if (_push3) {
@@ -222,10 +250,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 _: 2
               }, _parent2, _scopeId));
               _push2(ssrRenderComponent(unref(Link), {
-                href: _ctx.route("persyaratan.edit", requirement.id),
+                href: _ctx.route("users.edit", user.uuid),
                 class: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600",
-                title: "Ubah Persyaratan",
-                "aria-label": "Ubah persyaratan"
+                title: "Ubah Pengguna",
+                "aria-label": "Ubah pengguna"
               }, {
                 default: withCtx((_2, _push3, _parent3, _scopeId2) => {
                   if (_push3) {
@@ -251,13 +279,13 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 }),
                 _: 2
               }, _parent2, _scopeId));
-              _push2(`<button type="button"${ssrIncludeBooleanAttr(isDeleteDisabled(requirement)) ? " disabled" : ""}${ssrRenderAttr("title", getDeleteTooltip(requirement))}${ssrRenderAttr("aria-label", getDeleteTooltip(requirement))} class="${ssrRenderClass([isDeleteDisabled(requirement) ? "cursor-not-allowed text-neutral-300" : "text-red-600 hover:bg-red-50 hover:text-red-700", "inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"])}"${_scopeId}><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"${_scopeId}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"${_scopeId}></path></svg></button></div></td></tr>`);
+              _push2(`<button type="button"${ssrIncludeBooleanAttr(isCurrentUser(user)) ? " disabled" : ""}${ssrRenderAttr("title", isCurrentUser(user) ? "Tidak dapat menghapus akun sendiri" : "Hapus Pengguna")}${ssrRenderAttr("aria-label", isCurrentUser(user) ? "Tidak dapat menghapus akun sendiri" : "Hapus pengguna")} class="${ssrRenderClass([isCurrentUser(user) ? "cursor-not-allowed text-neutral-300" : "text-red-600 hover:bg-red-50 hover:text-red-700", "inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"])}"${_scopeId}><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"${_scopeId}><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"${_scopeId}></path></svg></button></div></td></tr>`);
             });
             _push2(`<!--]--></tbody></table></div>`);
-            if (requirementsPaginator.value.links && requirementsPaginator.value.links.length > 3) {
-              _push2(`<div class="flex flex-col items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50 px-6 py-4 sm:flex-row"${_scopeId}><p class="text-sm text-neutral-500"${_scopeId}> Menampilkan ${ssrInterpolate(requirementsPaginator.value.from ?? 0)}–${ssrInterpolate(requirementsPaginator.value.to ?? 0)} dari ${ssrInterpolate(requirementsPaginator.value.total ?? requirements.value.length)} persyaratan </p>`);
+            if (usersPaginator.value.links && usersPaginator.value.links.length > 3) {
+              _push2(`<div class="flex flex-col items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50 px-6 py-4 sm:flex-row"${_scopeId}><p class="text-sm text-neutral-500"${_scopeId}> Menampilkan ${ssrInterpolate(usersPaginator.value.from ?? 0)}–${ssrInterpolate(usersPaginator.value.to ?? 0)} dari ${ssrInterpolate(usersPaginator.value.total ?? users.value.length)} pengguna </p>`);
               _push2(ssrRenderComponent(_sfc_main$3, {
-                links: requirementsPaginator.value.links
+                links: usersPaginator.value.links
               }, null, _parent2, _scopeId));
               _push2(`</div>`);
             } else {
@@ -269,15 +297,15 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               createVNode("div", { class: "space-y-6" }, [
                 createVNode("div", { class: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" }, [
                   createVNode("form", {
-                    onSubmit: withModifiers(searchRequirements, ["prevent"]),
+                    onSubmit: withModifiers(searchUsers, ["prevent"]),
                     class: "relative flex w-full items-center gap-2 sm:max-w-md"
                   }, [
                     createVNode("div", { class: "relative flex-1" }, [
                       withDirectives(createVNode("input", {
                         "onUpdate:modelValue": ($event) => searchQuery.value = $event,
                         type: "search",
-                        placeholder: "Cari nama persyaratan...",
-                        "aria-label": "Cari persyaratan",
+                        placeholder: "Cari nama, email, atau NIK...",
+                        "aria-label": "Cari pengguna",
                         class: "input-base pl-10 pr-4 py-2.5"
                       }, null, 8, ["onUpdate:modelValue"]), [
                         [vModelText, searchQuery.value]
@@ -325,7 +353,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                     })) : createCommentVNode("", true)
                   ], 32),
                   createVNode(unref(Link), {
-                    href: _ctx.route("persyaratan.create"),
+                    href: _ctx.route("users.create"),
                     class: "btn-primary whitespace-nowrap py-2.5 px-5"
                   }, {
                     default: withCtx(() => [
@@ -343,7 +371,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                           d: "M12 4v16m8-8H4"
                         })
                       ])),
-                      createTextVNode(" Tambah Persyaratan ")
+                      createTextVNode(" Tambah Pengguna ")
                     ]),
                     _: 1
                   }, 8, ["href"])
@@ -354,39 +382,48 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       createVNode("thead", null, [
                         createVNode("tr", { class: "border-b border-neutral-100 bg-neutral-50" }, [
                           createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "No"),
-                          createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "Nama Persyaratan"),
-                          createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "Jenis Surat"),
-                          createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "Berkas"),
+                          createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "Nama"),
+                          createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "Email"),
+                          createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "Role"),
+                          createVNode("th", { class: "px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "NIK"),
                           createVNode("th", { class: "px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500" }, "Aksi")
                         ])
                       ]),
                       createVNode("tbody", { class: "divide-y divide-neutral-100" }, [
-                        requirements.value.length === 0 ? (openBlock(), createBlock("tr", { key: 0 }, [
+                        users.value.length === 0 ? (openBlock(), createBlock("tr", { key: 0 }, [
                           createVNode("td", {
-                            colspan: "5",
+                            colspan: "6",
                             class: "px-6 py-12 text-center text-sm text-neutral-500"
-                          }, " Tidak ada persyaratan yang ditemukan. Coba ubah kata kunci pencarian Anda. ")
+                          }, " Tidak ada pengguna yang ditemukan. Coba ubah kata kunci pencarian Anda. ")
                         ])) : createCommentVNode("", true),
-                        (openBlock(true), createBlock(Fragment, null, renderList(requirements.value, (requirement, index) => {
+                        (openBlock(true), createBlock(Fragment, null, renderList(users.value, (user, index) => {
                           return openBlock(), createBlock("tr", {
-                            key: requirement.id,
-                            class: "transition-colors hover:bg-neutral-50"
+                            key: user.uuid,
+                            class: "group transition-colors hover:bg-neutral-50"
                           }, [
                             createVNode("td", { class: "whitespace-nowrap px-6 py-4 text-sm text-neutral-500" }, toDisplayString(getRowNumber(index)), 1),
-                            createVNode("td", { class: "whitespace-nowrap px-6 py-4 text-sm font-medium text-neutral-900" }, toDisplayString(requirement.name), 1),
-                            createVNode("td", { class: "whitespace-nowrap px-6 py-4" }, [
-                              createVNode("span", { class: "badge-neutral" }, toDisplayString(requirement.jenis_surats_count ?? 0) + " jenis surat", 1)
+                            createVNode("td", { class: "px-6 py-4" }, [
+                              createVNode("div", { class: "flex items-center gap-3" }, [
+                                createVNode("div", {
+                                  class: ["flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", getUserAvatarColor(user)]
+                                }, toDisplayString(getUserInitial(user)), 3),
+                                createVNode("span", { class: "text-sm font-medium text-neutral-900 transition-colors group-hover:text-primary-600" }, toDisplayString(user.name), 1)
+                              ])
                             ]),
+                            createVNode("td", { class: "whitespace-nowrap px-6 py-4 text-sm text-neutral-700" }, toDisplayString(user.email || "-"), 1),
                             createVNode("td", { class: "whitespace-nowrap px-6 py-4" }, [
-                              createVNode("span", { class: "badge-neutral" }, toDisplayString(requirement.berkas_count ?? 0) + " berkas", 1)
+                              createVNode("span", {
+                                class: getRoleBadgeClass(user)
+                              }, toDisplayString(getPrimaryRoleName(user)), 3)
                             ]),
+                            createVNode("td", { class: "whitespace-nowrap px-6 py-4 text-sm text-neutral-700" }, toDisplayString(maskNik(user.nik)), 1),
                             createVNode("td", { class: "whitespace-nowrap px-6 py-4 text-right" }, [
                               createVNode("div", { class: "flex items-center justify-end gap-1.5" }, [
                                 createVNode(unref(Link), {
-                                  href: _ctx.route("persyaratan.show", requirement.id),
+                                  href: _ctx.route("users.show", user.uuid),
                                   class: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600",
                                   title: "Lihat Detail",
-                                  "aria-label": "Lihat detail persyaratan"
+                                  "aria-label": "Lihat detail pengguna"
                                 }, {
                                   default: withCtx(() => [
                                     (openBlock(), createBlock("svg", {
@@ -413,10 +450,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                                   _: 1
                                 }, 8, ["href"]),
                                 createVNode(unref(Link), {
-                                  href: _ctx.route("persyaratan.edit", requirement.id),
+                                  href: _ctx.route("users.edit", user.uuid),
                                   class: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600",
-                                  title: "Ubah Persyaratan",
-                                  "aria-label": "Ubah persyaratan"
+                                  title: "Ubah Pengguna",
+                                  "aria-label": "Ubah pengguna"
                                 }, {
                                   default: withCtx(() => [
                                     (openBlock(), createBlock("svg", {
@@ -438,11 +475,11 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                                 }, 8, ["href"]),
                                 createVNode("button", {
                                   type: "button",
-                                  disabled: isDeleteDisabled(requirement),
-                                  title: getDeleteTooltip(requirement),
-                                  "aria-label": getDeleteTooltip(requirement),
-                                  class: ["inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors", isDeleteDisabled(requirement) ? "cursor-not-allowed text-neutral-300" : "text-red-600 hover:bg-red-50 hover:text-red-700"],
-                                  onClick: ($event) => deleteRequirement(requirement)
+                                  disabled: isCurrentUser(user),
+                                  title: isCurrentUser(user) ? "Tidak dapat menghapus akun sendiri" : "Hapus Pengguna",
+                                  "aria-label": isCurrentUser(user) ? "Tidak dapat menghapus akun sendiri" : "Hapus pengguna",
+                                  class: ["inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors", isCurrentUser(user) ? "cursor-not-allowed text-neutral-300" : "text-red-600 hover:bg-red-50 hover:text-red-700"],
+                                  onClick: ($event) => deleteUser(user)
                                 }, [
                                   (openBlock(), createBlock("svg", {
                                     class: "h-4 w-4",
@@ -466,13 +503,13 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       ])
                     ])
                   ]),
-                  requirementsPaginator.value.links && requirementsPaginator.value.links.length > 3 ? (openBlock(), createBlock("div", {
+                  usersPaginator.value.links && usersPaginator.value.links.length > 3 ? (openBlock(), createBlock("div", {
                     key: 0,
                     class: "flex flex-col items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50 px-6 py-4 sm:flex-row"
                   }, [
-                    createVNode("p", { class: "text-sm text-neutral-500" }, " Menampilkan " + toDisplayString(requirementsPaginator.value.from ?? 0) + "–" + toDisplayString(requirementsPaginator.value.to ?? 0) + " dari " + toDisplayString(requirementsPaginator.value.total ?? requirements.value.length) + " persyaratan ", 1),
+                    createVNode("p", { class: "text-sm text-neutral-500" }, " Menampilkan " + toDisplayString(usersPaginator.value.from ?? 0) + "–" + toDisplayString(usersPaginator.value.to ?? 0) + " dari " + toDisplayString(usersPaginator.value.total ?? users.value.length) + " pengguna ", 1),
                     createVNode(_sfc_main$3, {
-                      links: requirementsPaginator.value.links
+                      links: usersPaginator.value.links
                     }, null, 8, ["links"])
                   ])) : createCommentVNode("", true)
                 ])
@@ -489,7 +526,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
 const _sfc_setup = _sfc_main.setup;
 _sfc_main.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("resources/js/Pages/Persyaratan/Index.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("resources/js/Pages/Users/Index.vue");
   return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
 };
 export {

@@ -92,7 +92,7 @@
                                         </div>
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
-                                        {{ user.email }}
+                                        {{ user.email || '-' }}
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4">
                                         <span :class="getRoleBadgeClass(user)">
@@ -179,7 +179,7 @@ interface UserItem {
     id: number;
     uuid: string;
     name: string;
-    email: string;
+    email: string | null;
     nik?: string | null;
     roles?: RoleSummary[];
 }

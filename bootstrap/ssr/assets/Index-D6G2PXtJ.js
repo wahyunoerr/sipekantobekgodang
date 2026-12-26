@@ -1,7 +1,7 @@
 import { defineComponent, computed, unref, createVNode, resolveDynamicComponent, createSlots, withCtx, createTextVNode, openBlock, createBlock, toDisplayString, createCommentVNode, Fragment, renderList, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent, ssrRenderVNode, ssrInterpolate, ssrRenderList, ssrRenderClass, ssrIncludeBooleanAttr } from "vue/server-renderer";
 import { usePage, Head, Link, router } from "@inertiajs/vue3";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { _ as _sfc_main$2 } from "./PortalLayout-sWWr2JiU.js";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
 import "./SiteFooter-BqtTxP-6.js";

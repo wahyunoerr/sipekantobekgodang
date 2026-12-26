@@ -62,6 +62,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...$user->only(['id', 'uuid', 'name', 'email', 'email_verified_at']),
+            'has_nik' => filled($user->nik),
             'roles' => $user->getRoleNames()->all(),
             'unread_notifications_count' => $user->unread_notifications_count,
             'notifications' => $user->notifications()

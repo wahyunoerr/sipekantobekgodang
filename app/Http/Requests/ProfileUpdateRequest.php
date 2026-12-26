@@ -17,15 +17,37 @@ class ProfileUpdateRequest extends FormRequest
     }
 
     /**
+     * Prepare input fields before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('email') && is_string($this->input('email'))) {
+            $normalizedEmail = trim($this->input('email'));
+            $this->merge([
+                'email' => $normalizedEmail === '' ? null : mb_strtolower($normalizedEmail),
+            ]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        $isAdmin = $this->user()?->hasRole('admin') ?? false;
+        $hasNik = filled($this->user()?->nik);
+
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'string', 'max:255', Rule::unique('users', 'email')->ignore($this->user()?->id)],
+            'email' => [
+                ($isAdmin || ! $hasNik) ? 'required' : 'nullable',
+                'email',
+                'string',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($this->user()?->id),
+            ],
         ];
     }
 

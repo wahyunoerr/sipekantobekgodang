@@ -3,7 +3,7 @@ import { ssrRenderAttrs, ssrRenderComponent, ssrRenderAttr, ssrRenderClass, ssrI
 import { _ as _sfc_main$3 } from "./BaseButton-Be2AQ8dW.js";
 import { _ as _sfc_main$2 } from "./BaseInput-Bg1vzM58.js";
 import { t as toast } from "./useToast-CnMoWclk.js";
-import { _ as _sfc_main$1 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$1 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { usePage, useForm, Head, Link } from "@inertiajs/vue3";
 import "sweetalert2";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";

@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
@@ -191,6 +192,7 @@ test('status notification listener creates readable user notification and render
 test('registered resident automatically receives warga role', function () {
     $this->post(route('register'), [
         'name' => 'Warga Terdaftar',
+        'nik' => '1471010101900099',
         'email' => 'warga.terdaftar@example.test',
         'password' => 'password123',
         'password_confirmation' => 'password123',
@@ -198,7 +200,139 @@ test('registered resident automatically receives warga role', function () {
 
     $user = User::where('email', 'warga.terdaftar@example.test')->firstOrFail();
 
-    expect($user->hasRole('warga'))->toBeTrue();
+    expect($user->hasRole('warga'))->toBeTrue()
+        ->and($user->nik)->toBe('1471010101900099');
+});
+
+test('resident without email can update profile name and confirm password', function () {
+    $resident = makeResidentAccount([
+        'email' => null,
+        'nik' => '1471010101900088',
+    ]);
+
+    $this->actingAs($resident)
+        ->patch(route('profile.update'), [
+            'name' => 'Nama Warga Diperbarui',
+            'email' => '',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    expect($resident->fresh()->name)->toBe('Nama Warga Diperbarui')
+        ->and($resident->fresh()->email)->toBeNull();
+
+    $this->actingAs($resident)
+        ->post(route('password.confirm'), [
+            'password' => 'password',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+});
+
+test('legacy resident without nik cannot clear email on profile update', function () {
+    $legacyResident = makeResidentAccount([
+        'email' => 'legacy-warga@example.test',
+        'nik' => null,
+    ]);
+
+    $this->actingAs($legacyResident)
+        ->from(route('profile.edit'))
+        ->patch(route('profile.update'), [
+            'name' => 'Warga Lama',
+            'email' => '',
+        ])
+        ->assertSessionHasErrors('email');
+
+    expect($legacyResident->fresh()->email)->toBe('legacy-warga@example.test');
+});
+
+test('confirm password validates non string input and email verification guards null email users', function () {
+    $resident = makeResidentAccount([
+        'email' => null,
+        'email_verified_at' => null,
+        'nik' => '1471010101900078',
+    ]);
+
+    $this->actingAs($resident)
+        ->from(route('password.confirm'))
+        ->post(route('password.confirm'), [
+            'password' => ['not-a-string'],
+        ])
+        ->assertSessionHasErrors('password');
+
+    $this->actingAs($resident)
+        ->post(route('verification.send'))
+        ->assertRedirect();
+
+    $signedUrl = URL::signedRoute('verification.verify', [
+        'id' => $resident->id,
+        'hash' => sha1(''),
+    ]);
+
+    $this->actingAs($resident)
+        ->get($signedUrl)
+        ->assertForbidden();
+
+    expect($resident->fresh()->email_verified_at)->toBeNull();
+});
+
+test('admin user crud enforces nik or email requirement for residents', function () {
+    $admin = makeAdminAccount();
+    Role::findOrCreate('warga', 'web');
+
+    $this->actingAs($admin)
+        ->post(route('users.store'), [
+            'name' => 'Warga Tanpa Email',
+            'email' => '',
+            'password' => 'Password!123',
+            'role' => 'warga',
+            'nik' => '1471010101900061',
+            'nokk' => '1471010101900062',
+            'alamat' => 'Jl. Melati',
+            'jenis_kelamin' => 'L',
+            'tempat_lahir' => 'Pekanbaru',
+            'tanggal_lahir' => '1990-01-01',
+            'agama' => 'Islam',
+            'pekerjaan' => 'Wiraswasta',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('users.index'));
+
+    $createdResident = User::where('nik', '1471010101900061')->firstOrFail();
+    expect($createdResident->email)->toBeNull();
+
+    $this->actingAs($admin)
+        ->put(route('users.update', $createdResident->uuid), [
+            'name' => 'Warga Kosong Identitas',
+            'email' => '',
+            'nik' => '',
+            'role' => 'warga',
+        ])
+        ->assertSessionHasErrors('nik');
+
+    $this->actingAs($admin)
+        ->put(route('users.update', $createdResident->uuid), [
+            'name' => 'Warga Tetap Punya NIK',
+            'email' => '',
+            'role' => 'warga',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('users.index'));
+
+    expect($createdResident->fresh()->nik)->toBe('1471010101900061')
+        ->and($createdResident->fresh()->name)->toBe('Warga Tetap Punya NIK');
+});
+
+test('nullable email migration refuses rollback while users have null email', function () {
+    makeResidentAccount([
+        'email' => null,
+        'nik' => '1471010101900077',
+    ]);
+
+    $migration = require database_path('migrations/2026_12_26_020000_make_users_email_nullable_for_nik_login.php');
+
+    expect(fn () => $migration->down())
+        ->toThrow(RuntimeException::class, 'Cannot roll back nullable user email while users have no email address.');
 });
 
 test('user edit page loads roles and creating user requires password while admin cannot self-delete', function () {

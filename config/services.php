@@ -9,6 +9,7 @@ return [
         ],
         'warga' => [
             'email' => env('SEED_WARGA_EMAIL'),
+            'nik' => env('SEED_WARGA_NIK'),
             'password' => env('SEED_WARGA_PASSWORD'),
         ],
     ],

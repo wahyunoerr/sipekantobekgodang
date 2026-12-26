@@ -1,7 +1,7 @@
 import { defineComponent, mergeProps, useSSRContext, computed, unref, withCtx, openBlock, createBlock, createVNode, createTextVNode, toDisplayString, createCommentVNode, Fragment, renderList, withModifiers } from "vue";
 import { ssrRenderAttrs, ssrRenderSlot, ssrRenderComponent, ssrInterpolate, ssrRenderStyle, ssrRenderList, ssrRenderClass } from "vue/server-renderer";
 import { Head, router, Link } from "@inertiajs/vue3";
-import { _ as _sfc_main$2 } from "./AuthenticatedLayout-CSjjudlm.js";
+import { _ as _sfc_main$2 } from "./AuthenticatedLayout-D7fyScAX.js";
 import { _ as _sfc_main$3 } from "./BaseButton-Be2AQ8dW.js";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";
 const _sfc_main$1 = /* @__PURE__ */ defineComponent({
