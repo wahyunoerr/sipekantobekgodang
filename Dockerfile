@@ -70,6 +70,7 @@ COPY --from=frontend /var/www/sipekantobekgodang/bootstrap/ssr ./bootstrap/ssr
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN mkdir -p storage/app/private storage/app/public storage/app/caddy-data storage/app/caddy-config \
+    && cp vendor/laravel/octane/src/Commands/stubs/frankenphp-worker.php public/frankenphp-worker.php \
     && php artisan storage:link \
     && chown -R www-data:www-data storage bootstrap/cache public/build \
     && chmod -R 775 storage bootstrap/cache \
