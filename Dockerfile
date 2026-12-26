@@ -1,21 +1,4 @@
-# Stage 1: Frontend build (Vite + Tailwind)
-FROM node:20-alpine AS frontend
-WORKDIR /var/www/sipekantobekgodang
-
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
-
-COPY vite.config.cjs tailwind.config.mjs postcss.config.cjs ./
-COPY resources/js ./resources/js
-COPY resources/css ./resources/css
-COPY resources/views ./resources/views
-
-ARG VITE_APP_NAME="SIPEKANTO BEK GODANG"
-ENV VITE_APP_NAME=$VITE_APP_NAME
-
-RUN npm run build
-
-# Stage 2: Backend base (PHP 8.4 + FrankenPHP + Composer dependencies)
+# Stage 1: Backend base (PHP 8.4 + FrankenPHP + Composer dependencies)
 FROM dunglas/frankenphp:1.14.3-php8.4-bookworm AS backend-base
 WORKDIR /var/www/sipekantobekgodang
 
@@ -42,6 +25,25 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts \
     && composer clear-cache
+
+# Stage 2: Frontend build (Vite + Tailwind + Ziggy from backend-base)
+FROM node:20-alpine AS frontend
+WORKDIR /var/www/sipekantobekgodang
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY vite.config.cjs tailwind.config.mjs postcss.config.cjs ./
+COPY resources/js ./resources/js
+COPY resources/css ./resources/css
+COPY resources/views ./resources/views
+COPY --from=backend-base /var/www/sipekantobekgodang/vendor/tightenco/ziggy ./vendor/tightenco/ziggy
+COPY --from=backend-base /var/www/sipekantobekgodang/vendor/laravel/framework/src/Illuminate/Pagination/resources/views ./vendor/laravel/framework/src/Illuminate/Pagination/resources/views
+
+ARG VITE_APP_NAME="SIPEKANTO BEK GODANG"
+ENV VITE_APP_NAME=$VITE_APP_NAME
+
+RUN npm run build
 
 # Stage 3: Development
 FROM backend-base AS development
