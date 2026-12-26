@@ -16,7 +16,7 @@ ENV VITE_APP_NAME=$VITE_APP_NAME
 RUN npm run build
 
 # Stage 2: Backend base (PHP 8.4 + FrankenPHP + Composer dependencies)
-FROM dunglas/frankenphp:1.1-php8.4 AS backend-base
+FROM dunglas/frankenphp:1.14.3-php8.4-bookworm AS backend-base
 WORKDIR /var/www/sipekantobekgodang
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
