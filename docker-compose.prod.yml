@@ -1,6 +1,7 @@
 services:
   caddy:
     image: caddy:2-alpine
+    profiles: ["standalone-proxy"]
     restart: unless-stopped
     ports:
       - "80:80"
@@ -49,7 +50,7 @@ services:
       QUEUE_CONNECTION: database
       SESSION_SECURE_COOKIE: "true"
       OCTANE_HTTPS: "true"
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.0.0/24}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.18.0.0/16,172.28.0.0/24}
       XDG_DATA_HOME: /var/www/sipekantobekgodang/storage/app/caddy-data
       XDG_CONFIG_HOME: /var/www/sipekantobekgodang/storage/app/caddy-config
     volumes:
@@ -68,7 +69,10 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - sipekanto
+      sipekanto: {}
+      proxy:
+        aliases:
+          - sipekantobekgodang-app
 
   worker:
     image: ${APP_IMAGE:-sipekantobekgodang}:${IMAGE_TAG:-prod}
@@ -173,3 +177,5 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/24
+  proxy:
+    external: true

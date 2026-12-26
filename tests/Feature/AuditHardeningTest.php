@@ -581,6 +581,6 @@ test('bootstrap credential override file is absent and CI deploy workflow enforc
         ->toContain('concurrency:')
         ->toContain("trap 'docker logout \${REGISTRY} >/dev/null 2>&1 || true' EXIT")
         ->toContain('cd /opt/apps/sipekantobekgodang')
-        ->toContain('APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler caddy')
-        ->toContain('APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler caddy');
+        ->toContain('APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler')
+        ->toContain('APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler');
 });

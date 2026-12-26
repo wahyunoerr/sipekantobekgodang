@@ -213,7 +213,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile=~/.ssh/known_hosts \
             -- "${SSH_USER}@${SSH_HOST}" \
-            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin; cd /opt/apps/sipekantobekgodang; APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler caddy && APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler caddy"
+            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin; cd /opt/apps/sipekantobekgodang; APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler && APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler"
 
   deploy-production:
     name: Deploy to Production
@@ -259,4 +259,4 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile=~/.ssh/known_hosts \
             -- "${SSH_USER}@${SSH_HOST}" \
-            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin; cd /opt/apps/sipekantobekgodang; APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler caddy && APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler caddy"
+            "set -eu; trap 'docker logout ${REGISTRY} >/dev/null 2>&1 || true' EXIT; docker login ${REGISTRY} -u ${REGISTRY_USER} --password-stdin; cd /opt/apps/sipekantobekgodang; APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml pull app worker scheduler && APP_IMAGE=${APP_IMAGE} IMAGE_TAG=${IMAGE_TAG} docker compose -f docker-compose.prod.yml up -d app worker scheduler"
