@@ -13,6 +13,7 @@
         "laravel/octane": "^2.23",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.8",
+        "openspout/openspout": "^5.19",
         "spatie/laravel-permission": "^6.16",
         "tightenco/ziggy": "^2.0"
     },

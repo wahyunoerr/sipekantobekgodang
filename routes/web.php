@@ -33,6 +33,13 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/about', [PortalController::class, 'about'])->name('about');
 
     Route::resource('roles', RoleController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+    Route::get('users/export', [UserController::class, 'exportExcel'])
+        ->middleware('throttle:10,1')
+        ->name('users.export');
+    Route::get('users/import/template', [UserController::class, 'downloadImportTemplate'])->name('users.import.template');
+    Route::post('users/import', [UserController::class, 'importExcel'])
+        ->middleware('throttle:10,1')
+        ->name('users.import');
     Route::resource('users', UserController::class)->only(['index', 'create', 'store']);
     Route::get('users/{uuid}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('users/{uuid}', [UserController::class, 'updateByUuid'])->name('users.update');

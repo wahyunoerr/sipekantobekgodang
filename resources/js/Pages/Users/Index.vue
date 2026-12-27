@@ -43,12 +43,80 @@
                         </BaseButton>
                     </form>
 
-                    <Link :href="route('users.create')" class="btn-primary whitespace-nowrap py-2.5 px-5">
-                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Tambah Pengguna
-                    </Link>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a
+                            :href="exportExcelUrl"
+                            class="btn-outline whitespace-nowrap py-2.5 px-4"
+                        >
+                            <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+                            </svg>
+                            Export Excel
+                        </a>
+
+                        <button
+                            type="button"
+                            class="btn-secondary whitespace-nowrap py-2.5 px-4"
+                            @click="openImportModal"
+                        >
+                            <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12" />
+                            </svg>
+                            Import Warga
+                        </button>
+
+                        <Link :href="route('users.create')" class="btn-primary whitespace-nowrap py-2.5 px-5">
+                            <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Tambah Pengguna
+                        </Link>
+                    </div>
+                </div>
+
+                <div
+                    v-if="visibleImportSummary"
+                    role="status"
+                    class="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
+                >
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="space-y-1">
+                            <h2 class="text-sm font-semibold text-neutral-900">Ringkasan Import Data Warga</h2>
+                            <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+                                <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+                                    {{ visibleImportSummary.created }} dibuat
+                                </span>
+                                <span class="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
+                                    {{ visibleImportSummary.skipped }} dilewati
+                                </span>
+                                <span class="rounded-full bg-red-50 px-2.5 py-1 text-red-700">
+                                    {{ visibleImportSummary.failed }} gagal
+                                </span>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            class="rounded-lg p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
+                            aria-label="Tutup ringkasan import"
+                            @click="dismissImportSummary"
+                        >
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <ul
+                        v-if="visibleImportSummary.errors.length > 0"
+                        class="mt-3 max-h-48 space-y-1 overflow-y-auto rounded-lg border border-neutral-100 bg-neutral-50 p-3 text-xs text-neutral-700"
+                    >
+                        <li
+                            v-for="(item, errorIndex) in visibleImportSummary.errors"
+                            :key="`import-error-${item.row}-${errorIndex}`"
+                        >
+                            <span class="font-semibold text-neutral-900">Baris {{ item.row }}:</span>
+                            {{ item.message }}
+                        </li>
+                    </ul>
                 </div>
 
                 <div class="space-y-3 md:hidden">
@@ -215,6 +283,74 @@
                     </div>
                 </div>
             </div>
+
+            <BaseModal :show="isImportModalOpen" max-width="lg" @close="closeImportModal">
+                <template #header>
+                    <div>
+                        <h2 class="text-lg font-semibold text-neutral-900">Import Data Warga (Excel)</h2>
+                        <p class="mt-1 text-xs text-neutral-500">
+                            Unggah berkas <strong>.xlsx</strong> untuk membuat akun warga secara massal.
+                        </p>
+                    </div>
+                </template>
+
+                <form id="import-warga-form" class="space-y-4" @submit.prevent="submitImport">
+                    <div class="rounded-lg border border-primary-100 bg-primary-50/70 p-3.5 text-xs leading-5 text-primary-900">
+                        <ul class="list-disc space-y-1 pl-4">
+                            <li>Password default setiap akun baru adalah <strong>NIK (16 digit)</strong>.</li>
+                            <li>Semua akun baru otomatis berperan <strong>warga</strong>.</li>
+                            <li>NIK atau email yang sudah terdaftar akan <strong>dilewati</strong> (tidak menimpa akun lama).</li>
+                            <li>Format wajib <strong>.xlsx</strong>, ukuran maksimal <strong>5 MB</strong>, hingga <strong>100 baris</strong> per unggahan.</li>
+                            <li>Pastikan kolom <strong>nik</strong> dan <strong>nokk</strong> disimpan sebagai <strong>teks</strong> di Excel.</li>
+                        </ul>
+                        <a
+                            :href="route('users.import.template')"
+                            class="mt-3 inline-flex items-center font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
+                        >
+                            Unduh Template Excel (.xlsx)
+                        </a>
+                    </div>
+
+                    <div>
+                        <label for="import-warga-file" class="mb-1.5 block text-sm font-medium text-neutral-700">
+                            Pilih Berkas Excel (.xlsx)
+                        </label>
+                        <input
+                            id="import-warga-file"
+                            ref="importFileInputRef"
+                            type="file"
+                            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            class="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-primary-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-700 hover:file:bg-primary-100"
+                            @change="handleImportFileChange"
+                        />
+                        <p v-if="importFileError" role="alert" class="mt-1.5 text-xs text-red-600">
+                            {{ importFileError }}
+                        </p>
+                    </div>
+                </form>
+
+                <template #footer>
+                    <BaseButton
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        :disabled="importForm.processing"
+                        @click="closeImportModal"
+                    >
+                        Batal
+                    </BaseButton>
+                    <BaseButton
+                        type="submit"
+                        form="import-warga-form"
+                        variant="primary"
+                        size="sm"
+                        :is-loading="importForm.processing"
+                        :disabled="importForm.processing || !importForm.file"
+                    >
+                        {{ importForm.processing ? 'Mengimpor...' : 'Mulai Import' }}
+                    </BaseButton>
+                </template>
+            </BaseModal>
         </AuthenticatedLayout>
     </div>
 </template>
@@ -222,9 +358,10 @@
 <script setup lang="ts">
 import Pagination from '@/Components/Pagination.vue';
 import BaseButton from '@/Components/ui/BaseButton.vue';
+import BaseModal from '@/Components/ui/BaseModal.vue';
 import { toast } from '@/composables/useToast';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
 interface RoleSummary {
@@ -258,10 +395,25 @@ interface PaginatedResponse<T> {
     total: number;
 }
 
+interface ImportSummaryError {
+    row: number;
+    message: string;
+}
+
+interface ImportSummary {
+    created: number;
+    skipped: number;
+    failed: number;
+    errors: ImportSummaryError[];
+}
+
 interface UsersIndexProps {
     users: PaginatedResponse<UserItem>;
     filters?: {
         q?: string;
+    };
+    flash?: {
+        import_summary?: ImportSummary | null;
     };
     auth?: {
         user?: {
@@ -279,6 +431,98 @@ const currentUserId = computed(() => page.props.auth?.user?.id ?? null);
 const activeFilterQuery = computed(() => page.props.filters?.q ?? '');
 const searchQuery = ref(activeFilterQuery.value);
 const hasActiveFilter = computed(() => Boolean(activeFilterQuery.value || searchQuery.value.trim()));
+const exportExcelUrl = computed(() =>
+    route('users.export', activeFilterQuery.value ? { q: activeFilterQuery.value } : {}),
+);
+
+const isImportModalOpen = ref(false);
+const importFileInputRef = ref<HTMLInputElement | null>(null);
+const localImportFileError = ref<string | null>(null);
+const dismissedImportSummary = ref(false);
+const importForm = useForm<{ file: File | null }>({
+    file: null,
+});
+
+const visibleImportSummary = computed<ImportSummary | null>(() => {
+    if (dismissedImportSummary.value) return null;
+    return page.props.flash?.import_summary ?? null;
+});
+
+const importFileError = computed(() => localImportFileError.value || importForm.errors.file || null);
+
+watch(
+    () => page.props.flash?.import_summary,
+    (nextSummary) => {
+        if (nextSummary) {
+            dismissedImportSummary.value = false;
+        }
+    },
+);
+
+const openImportModal = () => {
+    localImportFileError.value = null;
+    importForm.clearErrors();
+    isImportModalOpen.value = true;
+};
+
+const closeImportModal = () => {
+    if (importForm.processing) return;
+    isImportModalOpen.value = false;
+    localImportFileError.value = null;
+    importForm.reset();
+    importForm.clearErrors();
+    if (importFileInputRef.value) {
+        importFileInputRef.value.value = '';
+    }
+};
+
+const dismissImportSummary = () => {
+    dismissedImportSummary.value = true;
+};
+
+const handleImportFileChange = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const selectedFile = input.files?.[0] ?? null;
+    localImportFileError.value = null;
+    importForm.clearErrors('file');
+
+    if (!selectedFile) {
+        importForm.file = null;
+        return;
+    }
+
+    if (!selectedFile.name.toLowerCase().endsWith('.xlsx')) {
+        localImportFileError.value = 'Format berkas harus Excel (.xlsx).';
+        importForm.file = null;
+        input.value = '';
+        return;
+    }
+
+    if (selectedFile.size > 5 * 1024 * 1024) {
+        localImportFileError.value = 'Ukuran berkas Excel maksimal 5 MB.';
+        importForm.file = null;
+        input.value = '';
+        return;
+    }
+
+    importForm.file = selectedFile;
+};
+
+const submitImport = () => {
+    if (!importForm.file || importForm.processing) return;
+
+    importForm.post(route('users.import'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            isImportModalOpen.value = false;
+            importForm.reset();
+            if (importFileInputRef.value) {
+                importFileInputRef.value.value = '';
+            }
+        },
+    });
+};
 
 watch(activeFilterQuery, (nextQuery) => {
     searchQuery.value = nextQuery;

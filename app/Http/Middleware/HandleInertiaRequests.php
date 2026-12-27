@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'info' => $request->session()->get('info'),
                 'error' => $request->session()->get('error'),
+                'import_summary' => $request->session()->get('import_summary'),
             ],
             'kelurahan' => fn (): array => config('services.kelurahan', []),
             'ziggy' => fn (): array => [

@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ImportWargaRequest;
 use App\Http\Requests\UserRequest;
 use App\Models\User;
+use App\Services\WargaExcelService;
 use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class UserController extends Controller
 {
@@ -185,5 +189,107 @@ class UserController extends Controller
         return Inertia::render('Users/Show', [
             'user' => $user,
         ]);
+    }
+
+    public function exportExcel(Request $request, WargaExcelService $excelService): BinaryFileResponse
+    {
+        $this->authorize('viewAny', User::class);
+
+        $search = $request->string('q')->trim()->value();
+        $query = User::query()
+            ->whereHas('roles', fn ($builder) => $builder->where('name', 'warga')->where('guard_name', 'web'));
+
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search): void {
+                SqlLike::whereContains($builder, 'name', $search);
+                SqlLike::orWhereContains($builder, 'email', $search);
+                SqlLike::orWhereContains($builder, 'nik', $search);
+            });
+        }
+
+        $xlsxPath = $this->createPrivateTempXlsxPath('warga_export_');
+
+        try {
+            $excelService->writeExport($query, $xlsxPath);
+        } catch (\Throwable $exception) {
+            @unlink($xlsxPath);
+            throw $exception;
+        }
+
+        Log::info('Admin exported resident excel', [
+            'admin_id' => $request->user()?->id,
+            'has_search' => $search !== '',
+        ]);
+
+        $filename = 'data-warga-'.now()->format('Ymd-His').'.xlsx';
+
+        return response()->download($xlsxPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function downloadImportTemplate(WargaExcelService $excelService): BinaryFileResponse
+    {
+        $this->authorize('create', User::class);
+
+        $xlsxPath = $this->createPrivateTempXlsxPath('warga_tpl_');
+
+        try {
+            $excelService->writeTemplate($xlsxPath);
+        } catch (\Throwable $exception) {
+            @unlink($xlsxPath);
+            throw $exception;
+        }
+
+        return response()->download($xlsxPath, 'template-import-warga.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function importExcel(ImportWargaRequest $request, WargaExcelService $excelService): RedirectResponse
+    {
+        $this->authorize('create', User::class);
+
+        $summary = $excelService->importFromFile($request->file('file'));
+
+        Log::info('Admin imported resident excel', [
+            'admin_id' => $request->user()?->id,
+            'created' => $summary['created'],
+            'skipped' => $summary['skipped'],
+            'failed' => $summary['failed'],
+        ]);
+
+        $message = sprintf(
+            'Import selesai: %d akun baru dibuat, %d dilewati, %d gagal.',
+            $summary['created'],
+            $summary['skipped'],
+            $summary['failed'],
+        );
+
+        return redirect()
+            ->route('users.index')
+            ->with('success', $message)
+            ->with('import_summary', $summary);
+    }
+
+    private function createPrivateTempXlsxPath(string $prefix): string
+    {
+        $directory = storage_path('app/private/tmp');
+        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+            abort(500, 'Gagal menyiapkan direktori sementara Excel.');
+        }
+
+        $tempPath = tempnam($directory, $prefix);
+        if ($tempPath === false) {
+            abort(500, 'Gagal menyiapkan berkas sementara Excel.');
+        }
+
+        @chmod($tempPath, 0600);
+
+        return $tempPath;
     }
 }
