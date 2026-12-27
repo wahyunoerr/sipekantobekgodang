@@ -37,7 +37,7 @@ services:
       dockerfile: Dockerfile
       target: production
       args:
-        VITE_APP_NAME: ${APP_NAME:-SIPEKANTO BEK GODANG}
+        VITE_APP_NAME: ${APP_NAME:-SIPEKANTOBEKGODANG}
     restart: unless-stopped
     env_file:
       - .env

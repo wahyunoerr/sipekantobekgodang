@@ -144,15 +144,27 @@ test('seeded administrator can authenticate with configured credentials', functi
     $this->assertAuthenticatedAs(User::where('email', 'admin@example.test')->firstOrFail());
 });
 
-test('seeded warga can authenticate with configured credentials', function () {
+test('seeded warga cannot authenticate with email and must use nik', function () {
+    config([
+        'services.bootstrap_accounts.warga.nik' => '1471010101900054',
+    ]);
     seedBootstrapAccounts($this);
+    $warga = User::where('email', 'warga@example.test')->firstOrFail();
+
+    $this->from('/login')->post('/login', [
+        'identifier' => 'warga@example.test',
+        'password' => 'warga-test-password',
+    ])->assertSessionHasErrors([
+        'identifier' => trans('auth.failed'),
+    ]);
+    $this->assertGuest();
 
     $this->post('/login', [
-        'email' => 'warga@example.test',
+        'identifier' => $warga->nik,
         'password' => 'warga-test-password',
     ])->assertRedirect(route('pengajuan.riwayat'));
 
-    $this->assertAuthenticatedAs(User::where('email', 'warga@example.test')->firstOrFail());
+    $this->assertAuthenticatedAs($warga);
 });
 
 test('account seeder provisions warga with nik only when warga email is omitted', function () {

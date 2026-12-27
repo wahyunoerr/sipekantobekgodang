@@ -9,16 +9,90 @@ test('login screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
-test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+test('admins can authenticate using email via identifier auto detection', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
 
     $response = $this->post('/login', [
-        'email' => $user->email,
+        'identifier' => $admin->email,
         'password' => 'password',
     ]);
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('pengajuan.riwayat'));
+    $this->assertAuthenticatedAs($admin);
+    $response->assertRedirect(route('dashboard'));
+});
+
+test('non-admins are rejected from email login with the same generic failure message', function () {
+    $resident = User::factory()->create([
+        'email' => 'warga@example.test',
+        'nik' => '1471010101900099',
+    ]);
+    $resident->assignRole(Role::findOrCreate('warga', 'web'));
+
+    $wrongPasswordResponse = $this->from('/login')->post('/login', [
+        'identifier' => $resident->email,
+        'password' => 'wrong-password',
+    ]);
+    $wrongPasswordMessage = session('errors')->first('identifier');
+
+    $this->assertGuest();
+
+    $this->from('/login')->post('/login', [
+        'identifier' => $resident->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors([
+        'identifier' => $wrongPasswordMessage,
+    ]);
+
+    $this->assertGuest();
+    $wrongPasswordResponse->assertRedirect('/login');
+    expect($wrongPasswordMessage)->toBe(trans('auth.failed'));
+});
+
+test('residents can authenticate using nik via identifier auto detection', function () {
+    $resident = User::factory()->create([
+        'email' => null,
+        'nik' => '1471010101900022',
+    ]);
+    $resident->assignRole(Role::findOrCreate('warga', 'web'));
+
+    $this->post('/login', [
+        'identifier' => '  1471010101900022  ',
+        'password' => 'password',
+    ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('pengajuan.riwayat'));
+
+    $this->assertAuthenticatedAs($resident);
+});
+
+test('admins are rejected from nik login via identifier auto detection', function () {
+    $admin = User::factory()->create([
+        'nik' => '1471010101900023',
+    ]);
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
+
+    $this->from('/login')->post('/login', [
+        'identifier' => '1471010101900023',
+        'password' => 'password',
+    ])->assertSessionHasErrors([
+        'identifier' => trans('auth.failed'),
+    ]);
+
+    $this->assertGuest();
+});
+
+test('users can authenticate using legacy email field when admin', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin', 'web'));
+
+    $response = $this->post('/login', [
+        'email' => $admin->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($admin);
+    $response->assertRedirect(route('dashboard'));
 });
 
 test('residents can authenticate using their 16-digit nik without email', function () {

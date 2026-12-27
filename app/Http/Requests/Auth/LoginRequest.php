@@ -174,8 +174,9 @@ class LoginRequest extends FormRequest
                 fn (User $user): bool => ! $user->hasRole('admin'),
                 $remember,
             )
-            : Auth::attempt(
+            : Auth::attemptWhen(
                 ['email' => $identifier, 'password' => $password],
+                fn (User $user): bool => $user->hasRole('admin'),
                 $remember,
             );
 

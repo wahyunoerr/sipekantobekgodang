@@ -17,197 +17,120 @@
 
                 <div class="mb-6">
                     <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">
-                        {{ activeTab === 'nik' ? 'Portal Warga' : 'Portal Admin' }}
+                        {{ detectedModeLabel }}
                     </p>
                     <h1 class="mt-2 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">Masuk ke akun</h1>
                     <p class="mt-2 text-sm leading-6 text-neutral-600">
-                        {{
-                            activeTab === 'nik'
-                                ? 'Masuk menggunakan NIK 16 digit untuk mengajukan dan memantau layanan surat.'
-                                : 'Masuk menggunakan email admin untuk mengelola layanan surat kelurahan.'
-                        }}
+                        Masukkan NIK 16 digit untuk warga atau alamat email untuk admin. Sistem akan mendeteksi otomatis.
                     </p>
                 </div>
 
-                <div
-                    role="tablist"
-                    aria-label="Metode masuk"
-                    class="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-neutral-200 bg-neutral-100 p-1"
-                    @keydown.left.prevent="switchTab(activeTab === 'nik' ? 'email' : 'nik', 'tab')"
-                    @keydown.right.prevent="switchTab(activeTab === 'nik' ? 'email' : 'nik', 'tab')"
-                >
-                    <button
-                        id="tab-nik"
-                        ref="nikTabRef"
-                        type="button"
-                        role="tab"
-                        :tabindex="activeTab === 'nik' ? 0 : -1"
-                        :aria-selected="activeTab === 'nik'"
-                        aria-controls="login-panel"
-                        class="rounded-lg px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary-500"
-                        :class="
-                            activeTab === 'nik'
-                                ? 'bg-white text-primary-700 shadow-sm'
-                                : 'text-neutral-600 hover:text-neutral-900'
-                        "
-                        @click="switchTab('nik', 'input')"
-                    >
-                        Warga (NIK)
-                    </button>
-                    <button
-                        id="tab-email"
-                        ref="emailTabRef"
-                        type="button"
-                        role="tab"
-                        :tabindex="activeTab === 'email' ? 0 : -1"
-                        :aria-selected="activeTab === 'email'"
-                        aria-controls="login-panel"
-                        class="rounded-lg px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary-500"
-                        :class="
-                            activeTab === 'email'
-                                ? 'bg-white text-primary-700 shadow-sm'
-                                : 'text-neutral-600 hover:text-neutral-900'
-                        "
-                        @click="switchTab('email', 'input')"
-                    >
-                        Admin (Email)
-                    </button>
-                </div>
+                <form @submit.prevent="submit" :aria-busy="form.processing" class="space-y-4">
+                    <div class="space-y-1">
+                        <BaseInput
+                            ref="identifierInputRef"
+                            v-model="form.identifier"
+                            id="identifier"
+                            name="identifier"
+                            type="text"
+                            label="NIK atau Email"
+                            placeholder="16 digit NIK (warga) atau email admin"
+                            :has-error="Boolean(identifierError)"
+                            :error-message="identifierError"
+                            required
+                            autocomplete="username"
+                            autofocus
+                        />
 
-                <div
-                    id="login-panel"
-                    role="tabpanel"
-                    :aria-labelledby="activeTab === 'nik' ? 'tab-nik' : 'tab-email'"
-                >
-                    <form @submit.prevent="submit" :aria-busy="form.processing" class="space-y-4">
-                        <div
-                            v-if="formErrors.identifier"
-                            role="alert"
-                            class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+                        <p
+                            v-if="detectedMode"
+                            role="status"
+                            aria-live="polite"
+                            class="flex items-center gap-1.5 text-xs font-medium text-primary-700"
                         >
-                            {{ formErrors.identifier }}
-                        </div>
+                            <span class="inline-block h-1.5 w-1.5 rounded-full bg-primary-600" aria-hidden="true"></span>
+                            {{
+                                detectedMode === 'nik'
+                                    ? 'Terdeteksi sebagai NIK — masuk sebagai Warga'
+                                    : 'Terdeteksi sebagai email — masuk sebagai Admin'
+                            }}
+                        </p>
 
-                        <div class="space-y-1">
-                            <BaseInput
-                                v-if="activeTab === 'nik'"
-                                ref="nikInputRef"
-                                v-model="form.nik"
-                                id="nik"
-                                name="nik"
-                                type="text"
-                                inputmode="numeric"
-                                maxlength="16"
-                                pattern="[0-9]{16}"
-                                label="NIK (16 Digit)"
-                                placeholder="Masukkan 16 digit NIK"
-                                :has-error="Boolean(formErrors.nik || formErrors.identifier)"
-                                :error-message="formErrors.nik"
-                                required
-                                autocomplete="username"
-                                autofocus
-                            />
+                        <BaseInput
+                            v-model="form.password"
+                            id="password"
+                            name="password"
+                            type="password"
+                            label="Kata Sandi"
+                            placeholder="Masukkan kata sandi"
+                            :has-error="Boolean(formErrors.password)"
+                            :error-message="formErrors.password"
+                            required
+                            autocomplete="current-password"
+                        />
+                    </div>
 
-                            <BaseInput
-                                v-else
-                                ref="emailInputRef"
-                                v-model="form.email"
-                                id="email"
-                                name="email"
-                                type="email"
-                                label="Alamat Email"
-                                placeholder="admin@kelurahan.go.id"
-                                :has-error="Boolean(formErrors.email || formErrors.identifier)"
-                                :error-message="formErrors.email"
-                                required
-                                autocomplete="username"
-                            />
-
-                            <BaseInput
-                                v-model="form.password"
-                                id="password"
-                                name="password"
-                                type="password"
-                                label="Kata Sandi"
-                                placeholder="Masukkan kata sandi"
-                                :has-error="Boolean(formErrors.password)"
-                                :error-message="formErrors.password"
-                                required
-                                autocomplete="current-password"
-                            />
-                        </div>
-
-                        <div class="space-y-2">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex items-center gap-2">
-                                    <input
-                                        id="remember"
-                                        name="remember"
-                                        type="checkbox"
-                                        class="rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
-                                        v-model="form.remember"
-                                    />
-                                    <label for="remember" class="text-sm text-neutral-600">Ingat saya</label>
-                                </div>
-
-                                <Link
-                                    v-if="activeTab === 'email' && canResetPassword"
-                                    :href="route('password.request')"
-                                    class="text-sm font-medium text-primary-600 transition-colors hover:text-primary-700"
-                                >
-                                    Lupa kata sandi?
-                                </Link>
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <input
+                                    id="remember"
+                                    name="remember"
+                                    type="checkbox"
+                                    class="rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
+                                    v-model="form.remember"
+                                />
+                                <label for="remember" class="text-sm text-neutral-600">Ingat saya</label>
                             </div>
 
-                            <div v-if="activeTab === 'nik'" class="space-y-1.5 text-xs leading-5 text-neutral-500">
-                                <p>
-                                    <Link
-                                        v-if="canResetPassword"
-                                        :href="route('password.request')"
-                                        class="font-medium text-primary-600 transition-colors hover:text-primary-700"
-                                    >
-                                        Lupa kata sandi (untuk akun ber-email)?
-                                    </Link>
-                                </p>
-                                <p>Akun tanpa email dapat menghubungi admin kelurahan untuk mengatur ulang kata sandi.</p>
-                            </div>
-
-                            <div
-                                v-if="hasKelurahanContact"
-                                class="rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs leading-5 text-neutral-600"
+                            <Link
+                                v-if="canResetPassword"
+                                :href="route('password.request')"
+                                class="text-sm font-medium text-primary-600 transition-colors hover:text-primary-700"
                             >
-                                <p class="font-semibold text-neutral-800">Bantuan &amp; Layanan Kelurahan</p>
-                                <p v-if="kelurahan.address?.trim()">{{ kelurahan.address }}</p>
-                                <p v-if="kelurahan.hours?.trim()">Jam layanan: {{ kelurahan.hours }}</p>
-                                <p v-if="kelurahan.phone?.trim()">Telp: {{ kelurahan.phone }}</p>
-                                <p v-if="kelurahan.email?.trim()" class="break-all">Email: {{ kelurahan.email }}</p>
-                            </div>
+                                Lupa kata sandi?
+                            </Link>
                         </div>
 
-                        <BaseButton
-                            type="submit"
-                            variant="primary"
-                            size="lg"
-                            :is-loading="form.processing"
-                            :disabled="form.processing"
-                            class="mt-2 w-full"
+                        <p class="text-xs leading-5 text-neutral-500">
+                            Warga tanpa email dapat menghubungi admin kelurahan untuk mengatur ulang kata sandi.
+                        </p>
+
+                        <div
+                            v-if="hasKelurahanContact"
+                            class="rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs leading-5 text-neutral-600"
                         >
-                            {{ form.processing ? 'Sedang masuk...' : 'Masuk' }}
-                        </BaseButton>
-
-                        <div class="mt-6 border-t border-neutral-100 pt-6">
-                            <p class="text-center text-sm leading-6 text-neutral-600">
-                                Belum punya akun?
-                                <Link
-                                    :href="route('register')"
-                                    class="font-medium text-primary-600 transition-colors hover:text-primary-700"
-                                >
-                                    Buat akun baru
-                                </Link>
-                            </p>
+                            <p class="font-semibold text-neutral-800">Bantuan &amp; Layanan Kelurahan</p>
+                            <p v-if="kelurahan.address?.trim()">{{ kelurahan.address }}</p>
+                            <p v-if="kelurahan.hours?.trim()">Jam layanan: {{ kelurahan.hours }}</p>
+                            <p v-if="kelurahan.phone?.trim()">Telp: {{ kelurahan.phone }}</p>
+                            <p v-if="kelurahan.email?.trim()" class="break-all">Email: {{ kelurahan.email }}</p>
                         </div>
-                    </form>
-                </div>
+                    </div>
+
+                    <BaseButton
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        :is-loading="form.processing"
+                        :disabled="form.processing"
+                        class="mt-2 w-full"
+                    >
+                        {{ form.processing ? 'Sedang masuk...' : 'Masuk' }}
+                    </BaseButton>
+
+                    <div class="mt-6 border-t border-neutral-100 pt-6">
+                        <p class="text-center text-sm leading-6 text-neutral-600">
+                            Belum punya akun?
+                            <Link
+                                :href="route('register')"
+                                class="font-medium text-primary-600 transition-colors hover:text-primary-700"
+                            >
+                                Buat akun baru
+                            </Link>
+                        </p>
+                    </div>
+                </form>
             </div>
         </GuestLayout>
     </div>
@@ -247,76 +170,44 @@ const hasKelurahanContact = computed(() => {
     );
 });
 
-const activeTab = ref<LoginMode>('nik');
-const nikTabRef = ref<HTMLButtonElement | null>(null);
-const emailTabRef = ref<HTMLButtonElement | null>(null);
-const nikInputRef = ref<{ focus: () => void } | null>(null);
-const emailInputRef = ref<{ focus: () => void } | null>(null);
+const identifierInputRef = ref<{ focus: () => void } | null>(null);
 
 const form = useForm({
-    login_type: 'nik' as LoginMode,
-    nik: '',
-    email: '',
+    identifier: '',
     password: '',
     remember: false,
 });
 
 const formErrors = computed(() => form.errors as LoginFormErrors);
+const identifierError = computed(() => formErrors.value.identifier || formErrors.value.nik || formErrors.value.email);
 
-const switchTab = (mode: LoginMode, focusTarget: 'input' | 'tab' = 'input') => {
-    if (activeTab.value === mode) return;
+const detectedMode = computed<LoginMode | null>(() => {
+    const trimmedIdentifier = form.identifier.trim();
+    if (!trimmedIdentifier) return null;
+    if (/^\d{16}$/.test(trimmedIdentifier)) return 'nik';
+    if (trimmedIdentifier.includes('@')) return 'email';
+    return null;
+});
 
-    activeTab.value = mode;
-    form.login_type = mode;
-    form.clearErrors();
-
-    nextTick(() => {
-        if (focusTarget === 'tab') {
-            if (mode === 'nik') {
-                nikTabRef.value?.focus();
-            } else {
-                emailTabRef.value?.focus();
-            }
-            return;
-        }
-
-        if (mode === 'nik') {
-            nikInputRef.value?.focus();
-            return;
-        }
-
-        emailInputRef.value?.focus();
-    });
-};
+const detectedModeLabel = computed(() => {
+    if (detectedMode.value === 'nik') return 'Portal Warga';
+    if (detectedMode.value === 'email') return 'Portal Admin';
+    return 'SIPEKANTOBEKGODANG';
+});
 
 const submit = () => {
     if (form.processing) return;
 
-    form.transform((data) => {
-        if (activeTab.value === 'nik') {
-            return {
-                login_type: 'nik',
-                nik: data.nik.trim(),
-                password: data.password,
-                remember: data.remember,
-            };
-        }
-
-        return {
-            login_type: 'email',
-            email: data.email.trim(),
-            password: data.password,
-            remember: data.remember,
-        };
-    }).post(route('login'), {
+    form.transform((data) => ({
+        identifier: data.identifier.trim(),
+        password: data.password,
+        remember: data.remember,
+    })).post(route('login'), {
         onError: () =>
             nextTick(() => {
-                const errors = formErrors.value;
-                if (activeTab.value === 'nik' && (errors.nik || errors.identifier)) {
-                    nikInputRef.value?.focus();
-                } else if (activeTab.value === 'email' && (errors.email || errors.identifier)) {
-                    emailInputRef.value?.focus();
-                } else if (errors.password) {
+                if (identifierError.value) {
+                    identifierInputRef.value?.focus();
+                } else if (formErrors.value.password) {
                     document.getElementById('password')?.focus();
                 }
             }),

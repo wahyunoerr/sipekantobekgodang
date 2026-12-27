@@ -1,4 +1,4 @@
-# SIPEKANTO BEK GODANG — Project Rules for AI Agents
+# SIPEKANTOBEKGODANG — Project Rules for AI Agents
 
 > **Permanent project rules** — applies to every session, every agent, every change.  
 > Derived from actual codebase conventions (Laravel 11, Octane FrankenPHP, Inertia Vue 3, Pest, Spatie Permission).

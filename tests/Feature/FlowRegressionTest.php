@@ -300,11 +300,12 @@ test('nullable biodata migration refuses rollback when a user has incomplete bio
 test('resident login redirects to application history', function () {
     $resident = User::factory()->create([
         'email' => 'resident@example.test',
+        'nik' => '1471010101900031',
         'password' => bcrypt('password'),
     ]);
 
     $this->post(route('login'), [
-        'email' => $resident->email,
+        'identifier' => $resident->nik,
         'password' => 'password',
     ])
         ->assertRedirect(route('pengajuan.riwayat'));
@@ -315,6 +316,7 @@ test('resident login redirects to application history', function () {
 test('resident login preserves the requested application page', function () {
     $resident = User::factory()->create([
         'email' => 'resident@example.test',
+        'nik' => '1471010101900032',
         'password' => bcrypt('password'),
     ]);
     $jenisSurat = createJenisSuratForFlowRegression();
@@ -323,7 +325,7 @@ test('resident login preserves the requested application page', function () {
         ->assertRedirect(route('login'));
 
     $this->post(route('login'), [
-        'email' => $resident->email,
+        'identifier' => $resident->nik,
         'password' => 'password',
     ])->assertRedirect(route('pengajuan.create', $jenisSurat));
 

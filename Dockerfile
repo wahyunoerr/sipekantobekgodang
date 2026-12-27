@@ -40,7 +40,7 @@ COPY resources/views ./resources/views
 COPY --from=backend-base /var/www/sipekantobekgodang/vendor/tightenco/ziggy ./vendor/tightenco/ziggy
 COPY --from=backend-base /var/www/sipekantobekgodang/vendor/laravel/framework/src/Illuminate/Pagination/resources/views ./vendor/laravel/framework/src/Illuminate/Pagination/resources/views
 
-ARG VITE_APP_NAME="SIPEKANTO BEK GODANG"
+ARG VITE_APP_NAME="SIPEKANTOBEKGODANG"
 ENV VITE_APP_NAME=$VITE_APP_NAME
 
 RUN npm run build
