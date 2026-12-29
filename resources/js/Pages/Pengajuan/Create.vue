@@ -5,6 +5,7 @@ import PortalLayout from "@/Layouts/PortalLayout.vue";
 import BaseButton from "@/Components/ui/BaseButton.vue";
 import UploadProgress from "@/Components/ui/UploadProgress.vue";
 import ApplicantFields from "./Partials/ApplicantFields.vue";
+import ExtraTemplateFields, { type SuratTemplateSchema } from "./Partials/ExtraTemplateFields.vue";
 import RequirementUploads from "./Partials/RequirementUploads.vue";
 import {
     applicantData,
@@ -23,24 +24,71 @@ interface LetterTypeDetail {
 
 const page = usePage();
 const letterType = computed(() => page.props.jenisSurat as LetterTypeDetail);
+const templateSchema = computed(() => (page.props.templateSchema as SuratTemplateSchema | null | undefined) ?? null);
+const applicantDefaults = computed(() => (page.props.applicantDefaults as Record<string, string> | undefined) ?? {});
 const currentStep = ref(1);
 
 const stepKeys = ["biodata", "persyaratan", "tinjauan"] as const;
 const stepLabels = ["Biodata", "Persyaratan", "Tinjau"];
 
+const hasAutoFilledProfile = computed(() =>
+    Boolean(applicantDefaults.value.nama || applicantDefaults.value.nik),
+);
+
+const initialFormData = (() => {
+    const merged = {
+        ...applicantData(applicantDefaults.value),
+    } as Record<string, string>;
+
+    for (const field of templateSchema.value?.extra_fields ?? []) {
+        if (!(field.key in merged)) {
+            merged[field.key] = applicantDefaults.value[field.key] ?? "";
+        }
+    }
+
+    return merged as unknown as ApplicantData;
+})();
+
 const form = useForm({
     jenis_surat_id: letterType.value.id,
     step: "biodata" as (typeof stepKeys)[number],
-    data_pemohon: applicantData(),
+    data_pemohon: initialFormData,
     berkas: {} as Record<number, File>,
 });
 
 const isLastStep = computed(() => currentStep.value === 3);
 
 const missingBiodataLabels = computed(() => {
-    return applicantFields
+    const baseMissing = applicantFields
         .filter((field) => !field.optional && !form.data_pemohon[field.key]?.trim())
         .map((field) => field.label);
+
+    const record = form.data_pemohon as unknown as Record<string, string>;
+    const extraMissing = (templateSchema.value?.extra_fields ?? [])
+        .filter((field) => field.required && !record[field.key]?.trim())
+        .map((field) => field.label);
+
+    return [...baseMissing, ...extraMissing];
+});
+
+const extraFieldReviewItems = computed(() => {
+    const record = form.data_pemohon as unknown as Record<string, string>;
+
+    return (templateSchema.value?.extra_fields ?? []).map((field) => {
+        const rawValue = record[field.key]?.trim() || "";
+        let displayValue = rawValue || "Belum diisi";
+
+        if (rawValue && field.type === "select" && field.options) {
+            displayValue = field.options.find((opt) => opt.value === rawValue)?.label ?? rawValue;
+        }
+
+        return {
+            key: field.key,
+            label: field.label,
+            displayValue,
+            isEmpty: !rawValue,
+        };
+    });
 });
 
 const missingRequirementLabels = computed(() => {
@@ -94,6 +142,10 @@ const submitDraft = () => {
 
 const handleUpdateField = (key: keyof ApplicantData, value: string) => {
     form.data_pemohon[key] = value;
+};
+
+const handleUpdateExtraField = (key: string, value: string) => {
+    (form.data_pemohon as Record<string, string>)[key] = value;
 };
 
 const handleSelectFile = (requirementId: number, file: File) => {
@@ -195,6 +247,15 @@ const handleRemoveFile = (requirementId: number) => {
                             Gunakan data sesuai identitas. Kolom bertanda * wajib dilengkapi sebelum pengajuan dikirim ke admin, tetapi boleh disimpan sementara sebagai draf.
                         </p>
                         <div
+                            v-if="hasAutoFilledProfile"
+                            class="mt-4 flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900"
+                        >
+                            <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Data identitas otomatis diisi dari profil akun Anda. Periksa kembali dan lengkapi isian khusus surat di bawah.</span>
+                        </div>
+                        <div
                             v-if="missingBiodataLabels.length > 0"
                             class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"
                         >
@@ -210,6 +271,24 @@ const handleRemoveFile = (requirementId: number) => {
                             class="mt-6"
                             @update-field="handleUpdateField"
                         />
+
+                        <div v-if="templateSchema && templateSchema.extra_fields.length > 0" class="mt-8 border-t border-neutral-200 pt-6">
+                            <h3 class="text-base font-semibold text-neutral-900">
+                                Isian Khusus {{ letterType.name }}
+                            </h3>
+                            <p class="mt-1 text-xs leading-5 text-neutral-500">
+                                Kolom di bawah ini otomatis mengisi bagian kosong pada format surat resmi Kelurahan Tobekgodang (PDF &amp; Word).
+                            </p>
+                            <ExtraTemplateFields
+                                :schema="templateSchema"
+                                :model-value="form.data_pemohon as Record<string, string>"
+                                :errors="form.errors"
+                                :disabled="form.processing"
+                                mark-required
+                                class="mt-4"
+                                @update-field="handleUpdateExtraField"
+                            />
+                        </div>
                     </section>
 
                     <section v-else-if="currentStep === 2">
@@ -271,6 +350,25 @@ const handleRemoveFile = (requirementId: number) => {
                                 </dd>
                             </div>
                         </dl>
+                        <div v-if="extraFieldReviewItems.length > 0" class="mt-6">
+                            <h3 class="text-sm font-semibold text-neutral-900">Isian Khusus {{ letterType.name }}</h3>
+                            <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+                                <div
+                                    v-for="item in extraFieldReviewItems"
+                                    :key="item.key"
+                                    class="min-w-0 rounded-lg border border-primary-100 bg-primary-50/40 p-3.5"
+                                >
+                                    <dt class="text-xs font-semibold text-primary-800">{{ item.label }}</dt>
+                                    <dd
+                                        class="mt-1.5 whitespace-pre-wrap break-words text-sm"
+                                        :class="item.isEmpty ? 'italic text-amber-700' : 'text-neutral-900'"
+                                    >
+                                        {{ item.displayValue }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+
                         <h3 class="mt-6 text-sm font-semibold">Berkas yang akan disimpan</h3>
                         <ul class="mt-3 space-y-3">
                             <li

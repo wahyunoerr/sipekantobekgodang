@@ -14,7 +14,9 @@ use App\Models\Notification;
 use App\Models\PengajuanLog;
 use App\Models\PengajuanSurat;
 use App\Models\User;
+use App\Services\SuratDocumentService;
 use App\Support\SqlLike;
+use App\Support\SuratTemplateRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +28,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -58,9 +63,32 @@ class PengajuanSuratController extends Controller
         }
 
         $letterType->load(['form', 'persyaratans']);
+        $user = $request->user();
+        $templateSchema = SuratTemplateRegistry::resolveByName($letterType->name);
+
+        $defaults = array_filter([
+            'nama' => $user?->name,
+            'nik' => $user?->nik,
+            'nokk' => $user?->nokk,
+            'alamat' => $user?->alamat,
+            'jenis_kelamin' => $user?->jenis_kelamin,
+            'tempat_lahir' => $user?->tempat_lahir,
+            'tanggal_lahir' => $user?->tanggal_lahir,
+            'agama' => $user?->agama,
+            'pekerjaan' => $user?->pekerjaan,
+            'alamat_domisili' => $user?->alamat,
+            'kelurahan_ktp' => 'Tobekgodang',
+            'kecamatan_ktp' => 'Binawidya',
+            'kewarganegaraan_ayah' => 'Indonesia',
+            'kewarganegaraan_ibu' => 'Indonesia',
+            'alm_kewarganegaraan' => 'Indonesia',
+            'pasangan_kewarganegaraan' => 'Indonesia',
+        ], fn (mixed $value): bool => is_string($value) && trim($value) !== '');
 
         return Inertia::render('Pengajuan/Create', [
             'jenisSurat' => $letterType,
+            'templateSchema' => $templateSchema,
+            'applicantDefaults' => $defaults,
         ]);
     }
 
@@ -173,6 +201,7 @@ class PengajuanSuratController extends Controller
 
         return Inertia::render('Pengajuan/Detail', [
             'pengajuan' => $application,
+            'templateSchema' => SuratTemplateRegistry::resolveByName($application->jenisSurat?->name),
             'missingRequirements' => $missingRequirements,
             'historicalFiles' => $historicalFiles,
             'canEditRequestData' => $isAdmin
@@ -1230,5 +1259,65 @@ class PengajuanSuratController extends Controller
         }
 
         return mb_substr($clean, 0, 255, 'UTF-8');
+    }
+
+    public function downloadPdfDocument(Request $request, PengajuanSurat $application, SuratDocumentService $documentService): SymfonyResponse
+    {
+        $user = $request->user();
+        $isOwner = $user->id === $application->user_id;
+        $isAdmin = $user->hasRole('admin');
+
+        abort_unless($isOwner || ($isAdmin && $application->status !== PengajuanSurat::STATUS_DRAFT), 403);
+
+        $pdf = $documentService->renderPdf($application);
+        $safeBase = $this->sanitizeFilename($application->jenisSurat?->name ?? 'surat-keterangan');
+        $safeBase = preg_replace('/[\p{Cf}%]/u', '', $safeBase) ?: 'surat-keterangan';
+        $safeBase = mb_substr($safeBase, 0, 180, 'UTF-8');
+        $filename = $safeBase.'-'.$application->id.'.pdf';
+        $disposition = $request->boolean('download') ? HeaderUtils::DISPOSITION_ATTACHMENT : HeaderUtils::DISPOSITION_INLINE;
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition($disposition, $filename, 'surat-keterangan-'.$application->id.'.pdf'),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+        ]);
+    }
+
+    public function downloadDocxDocument(Request $request, PengajuanSurat $application, SuratDocumentService $documentService): BinaryFileResponse
+    {
+        $user = $request->user();
+        $isOwner = $user->id === $application->user_id;
+        $isAdmin = $user->hasRole('admin');
+
+        abort_unless($isOwner || ($isAdmin && $application->status !== PengajuanSurat::STATUS_DRAFT), 403);
+
+        $directory = storage_path('app/private/tmp');
+        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+            abort(500, 'Gagal menyiapkan direktori sementara dokumen.');
+        }
+
+        $tempPath = tempnam($directory, 'surat_docx_');
+        if ($tempPath === false) {
+            abort(500, 'Gagal menyiapkan berkas sementara dokumen.');
+        }
+
+        @chmod($tempPath, 0600);
+
+        try {
+            $documentService->writeDocx($application, $tempPath);
+        } catch (Throwable $exception) {
+            @unlink($tempPath);
+            throw $exception;
+        }
+
+        $safeBase = $this->sanitizeFilename($application->jenisSurat?->name ?? 'surat-keterangan');
+        $filename = $safeBase.'-'.$application->id.'.docx';
+
+        return response()->download($tempPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+        ])->deleteFileAfterSend(true);
     }
 }

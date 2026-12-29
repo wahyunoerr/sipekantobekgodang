@@ -9,6 +9,7 @@ import UploadProgress from "@/Components/ui/UploadProgress.vue";
 import { useApplicationRealtime } from "@/composables/useApplicationRealtime";
 import { useToast } from "@/composables/useToast";
 import ApplicantFields from "./Partials/ApplicantFields.vue";
+import ExtraTemplateFields, { type SuratTemplateSchema } from "./Partials/ExtraTemplateFields.vue";
 import RequirementUploads from "./Partials/RequirementUploads.vue";
 import {
     applicantData,
@@ -540,6 +541,25 @@ const handleUpdateField = (key: keyof ApplicantData, value: string) => {
     form.data_pemohon[key] = value;
 };
 
+const handleUpdateExtraField = (key: string, value: string) => {
+    (form.data_pemohon as Record<string, string>)[key] = value;
+};
+
+const templateSchema = computed(() => (page.props.templateSchema as SuratTemplateSchema | null | undefined) ?? null);
+const generatedPdfUrl = computed(() => route("pengajuan.document.pdf", application.value.id));
+const generatedPdfDownloadUrl = computed(() => `${generatedPdfUrl.value}?download=1`);
+const generatedDocxUrl = computed(() => route("pengajuan.document.docx", application.value.id));
+
+const openGeneratedPdfPreview = () => {
+    previewTarget.value = {
+        title: `Draf Resmi — ${application.value.jenis_surat?.name || "Surat Keterangan"}`,
+        fileName: `${(application.value.jenis_surat?.name || "surat-keterangan").toLowerCase().replace(/\s+/g, "-")}.pdf`,
+        previewUrl: generatedPdfUrl.value,
+        downloadUrl: generatedPdfDownloadUrl.value,
+        kind: "pdf",
+    };
+};
+
 const handleSelectFile = (requirementId: number, file: File) => {
     form.berkas[requirementId] = file;
 };
@@ -660,6 +680,50 @@ const adminNoteBannerClass = computed(() => {
                         {{ application.catatan_admin }}
                     </p>
                 </div>
+
+                <section
+                    class="mt-6 overflow-hidden rounded-xl border shadow-sm"
+                    :class="application.status === 'approved' ? 'border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white' : 'border-primary-200 bg-gradient-to-br from-primary-50/60 via-white to-white'"
+                >
+                    <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-lg font-semibold text-neutral-950">Surat Resmi (PDF &amp; Word)</h2>
+                                <span
+                                    v-if="application.status === 'approved'"
+                                    class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"
+                                >
+                                    ✓ Siap Cetak Resmi
+                                </span>
+                                <span
+                                    v-else
+                                    class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                                >
+                                    Draf — Belum Disahkan
+                                </span>
+                            </div>
+                            <p class="max-w-2xl text-xs leading-5 text-neutral-600">
+                                <template v-if="application.status === 'approved'">
+                                    Nomor surat resmi dan blok tanda tangan elektronik sudah terpasang. Pilih <strong>Word (.docx)</strong> bila admin perlu mengedit sebelum tanda tangan / Srikandi.
+                                </template>
+                                <template v-else>
+                                    Pratinjau &amp; unduhan saat ini memakai watermark <strong>Draf — Belum Disahkan</strong>. Format otomatis mengikuti template resmi Kelurahan Tobekgodang.
+                                </template>
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <BaseButton type="button" variant="secondary" size="sm" @click="openGeneratedPdfPreview">
+                                Pratinjau PDF
+                            </BaseButton>
+                            <a :href="generatedPdfDownloadUrl" class="btn-outline btn-sm whitespace-nowrap">
+                                Unduh PDF
+                            </a>
+                            <a :href="generatedDocxUrl" class="btn-primary btn-sm whitespace-nowrap">
+                                Unduh Word (.docx)
+                            </a>
+                        </div>
+                    </div>
+                </section>
 
                 <section
                     v-if="hasResultDocument || canUploadResult"
@@ -956,6 +1020,19 @@ const adminNoteBannerClass = computed(() => {
                                 :disabled="form.processing"
                                 @update-field="handleUpdateField"
                             />
+                            <div v-if="templateSchema && templateSchema.extra_fields.length > 0" class="mt-6 border-t border-neutral-200 pt-6">
+                                <h3 class="text-base font-semibold text-neutral-900">
+                                    Isian Khusus {{ application.jenis_surat?.name || "Surat" }}
+                                </h3>
+                                <ExtraTemplateFields
+                                    :schema="templateSchema"
+                                    :model-value="form.data_pemohon as Record<string, string>"
+                                    :errors="form.errors"
+                                    :disabled="form.processing"
+                                    class="mt-4"
+                                    @update-field="handleUpdateExtraField"
+                                />
+                            </div>
                             <section v-if="canSubmit" class="mt-4 border-t border-neutral-200 pt-6">
                                 <h3 class="text-base font-semibold text-neutral-900">Berkas persyaratan</h3>
                                 <RequirementUploads

@@ -4,8 +4,10 @@ namespace App\Http\Requests;
 
 use App\Models\JenisSurat;
 use App\Models\PengajuanSurat;
+use App\Support\SuratTemplateRegistry;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class PengajuanSuratRequest extends FormRequest
@@ -55,11 +57,16 @@ class PengajuanSuratRequest extends FormRequest
         $isCreating = $this->routeIs('pengajuan.store');
         $fieldPresence = $isSubmitting ? ['required'] : ['sometimes', 'nullable'];
 
+        $allowedKeys = array_unique([
+            ...self::APPLICANT_DATA_KEYS,
+            ...SuratTemplateRegistry::allExtraFieldKeys(),
+        ]);
+
         $rules = [
             'jenis_surat_id' => [$isCreating ? 'required' : 'sometimes', 'integer', 'exists:jenis_surats,id'],
             'data_pemohon' => [
                 $isSubmitting ? 'required' : 'sometimes',
-                'array:'.implode(',', self::APPLICANT_DATA_KEYS),
+                'array:'.implode(',', $allowedKeys),
             ],
             'step' => ['sometimes', 'string', 'in:biodata,persyaratan,tinjauan'],
             'data_pemohon.nama' => [...$fieldPresence, 'string', 'max:255'],
@@ -74,6 +81,26 @@ class PengajuanSuratRequest extends FormRequest
             'data_pemohon.tujuan_surat' => [...$fieldPresence, 'string', 'max:2000'],
             'data_pemohon.keterangan' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
+
+        foreach (SuratTemplateRegistry::all() as $template) {
+            foreach ($template['extra_fields'] as $field) {
+                $ruleKey = 'data_pemohon.'.$field['key'];
+                if (isset($rules[$ruleKey])) {
+                    continue;
+                }
+
+                if ($field['type'] === 'date') {
+                    $rules[$ruleKey] = ['sometimes', 'nullable', 'date_format:Y-m-d'];
+                } elseif ($field['type'] === 'select' && is_array($field['options'])) {
+                    $allowedOptions = array_column($field['options'], 'value');
+                    $rules[$ruleKey] = ['sometimes', 'nullable', 'string', Rule::in($allowedOptions)];
+                } elseif (in_array($field['key'], ['nik_ayah', 'nik_ibu'], true)) {
+                    $rules[$ruleKey] = ['sometimes', 'nullable', 'digits:16'];
+                } else {
+                    $rules[$ruleKey] = ['sometimes', 'nullable', 'string', 'max:'.($field['max_length'] ?? 255)];
+                }
+            }
+        }
 
         if ($isSubmitting) {
             $rules['berkas'] = ['prohibited'];

@@ -15,10 +15,13 @@ return [
     ],
 
     'kelurahan' => [
-        'address' => env('KELURAHAN_ADDRESS'),
+        'address' => env('KELURAHAN_ADDRESS', 'Jalan Damai No. 22 – Jl. H.R. Soebrantas'),
+        'postal_code' => env('KELURAHAN_POSTAL_CODE', '28297'),
         'hours' => env('KELURAHAN_HOURS'),
         'phone' => env('KELURAHAN_PHONE'),
         'email' => env('KELURAHAN_EMAIL'),
+        'lurah_title' => env('KELURAHAN_LURAH_TITLE', 'Lurah Tobekgodang'),
+        'lurah_name' => env('KELURAHAN_LURAH_NAME', ''),
     ],
 
     /*

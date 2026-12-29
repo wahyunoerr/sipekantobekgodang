@@ -186,10 +186,20 @@ export function formatSubmissionDate(value?: string | null, withTime = false): s
     }).format(date);
 }
 
-export function applicantData(value?: Partial<ApplicantData>): ApplicantData {
-    return Object.fromEntries(
+export function applicantData(value?: Partial<ApplicantData> & Record<string, unknown>): ApplicantData {
+    const base = Object.fromEntries(
         applicantFields.map((field) => [field.key, value?.[field.key] ?? ""]),
-    ) as unknown as ApplicantData;
+    ) as Record<string, unknown>;
+
+    if (value) {
+        for (const [key, entry] of Object.entries(value)) {
+            if (!(key in base) && typeof entry === "string") {
+                base[key] = entry;
+            }
+        }
+    }
+
+    return base as unknown as ApplicantData;
 }
 
 export function applicantValue(

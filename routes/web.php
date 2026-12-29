@@ -75,6 +75,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/pengajuan/{pengajuan}', [PengajuanSuratController::class, 'show'])->name('pengajuan.show');
     Route::delete('/pengajuan/{pengajuan}', [PengajuanSuratController::class, 'destroy'])->name('pengajuan.destroy');
     Route::get('/pengajuan/{pengajuan}/hasil', [PengajuanSuratController::class, 'downloadResultDocument'])->name('pengajuan.hasil.download');
+    Route::get('/pengajuan/{pengajuan}/cetak/pdf', [PengajuanSuratController::class, 'downloadPdfDocument'])
+        ->middleware('throttle:30,1')
+        ->name('pengajuan.document.pdf');
+    Route::get('/pengajuan/{pengajuan}/cetak/docx', [PengajuanSuratController::class, 'downloadDocxDocument'])
+        ->middleware('throttle:30,1')
+        ->name('pengajuan.document.docx');
     Route::post('/pengajuan', [PengajuanSuratController::class, 'store'])->name('pengajuan.store');
     Route::post('/pengajuan/{pengajuan}/berkas-dan-data', [PengajuanSuratController::class, 'update'])->name('pengajuan.update');
     Route::post('/pengajuan/{pengajuan}/kirim', [PengajuanSuratController::class, 'submit'])->name('pengajuan.submit');
