@@ -93,8 +93,8 @@ onUnmounted(() => {
             />
         </Teleport>
         <div class="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[88px] lg:px-8">
-            <Link :href="route('home')" aria-label="Beranda Kelurahan Tobek Godang" class="flex shrink-0 items-center gap-3">
-                <img src="/tobekgodang.png" alt="Logo Kelurahan Tobek Godang" class="h-auto w-28 object-contain sm:w-32" />
+            <Link :href="route('home')" aria-label="Beranda Kelurahan Tobekgodang" class="flex shrink-0 items-center gap-3">
+                <img src="/tobekgodang.png" alt="Logo Kelurahan Tobekgodang" class="h-auto w-28 object-contain sm:w-32" />
             </Link>
 
             <nav class="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">

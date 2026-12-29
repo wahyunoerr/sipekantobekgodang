@@ -85,7 +85,7 @@ class WargaExcelService
                 '1990-01-15',
                 'Islam',
                 'Wiraswasta',
-                'Jl. HR. Soebrantas No. 1, Tobek Godang',
+                'Jl. HR. Soebrantas No. 1, Tobekgodang',
                 '',
             ]));
         } finally {

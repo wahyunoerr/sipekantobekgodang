@@ -604,7 +604,7 @@ const adminNoteBannerClass = computed(() => {
                     <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div class="min-w-0">
                             <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">
-                                Kelurahan Tobek Godang — Tanda Terima Pengajuan
+                                Kelurahan Tobekgodang — Tanda Terima Pengajuan
                             </p>
                             <h2 class="mt-2 break-words text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
                                 {{ application.jenis_surat?.name || "Pengajuan surat" }}

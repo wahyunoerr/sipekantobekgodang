@@ -30,7 +30,7 @@ const hasContactInfo = computed(() => {
                     <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                         <p class="text-xs font-bold uppercase tracking-[0.22em] text-primary-300">Profil Publik</p>
                         <h1 class="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
-                            Kelurahan Tobek Godang
+                            Kelurahan Tobekgodang
                         </h1>
                         <p class="mt-5 max-w-2xl text-lg leading-8 text-neutral-300">
                             Melayani masyarakat melalui pelayanan administrasi yang terbuka, mudah diakses, dan transparan.
@@ -52,7 +52,7 @@ const hasContactInfo = computed(() => {
                     <div class="rounded-3xl border border-neutral-200 bg-surface-50 p-7 shadow-sm">
                         <p class="text-sm font-bold text-neutral-900">Layanan Daring &amp; Tatap Muka</p>
                         <p class="mt-3 text-sm leading-6 text-neutral-600">
-                            Pengajuan surat daring dapat dibuat kapan saja melalui portal warga. Verifikasi berkas dan pelayanan tatap muka dilaksanakan di Kantor Kelurahan Tobek Godang pada hari kerja.
+                            Pengajuan surat daring dapat dibuat kapan saja melalui portal warga. Verifikasi berkas dan pelayanan tatap muka dilaksanakan di Kantor Kelurahan Tobekgodang pada hari kerja.
                         </p>
                         <p class="mt-6 text-sm font-bold text-neutral-900">Petunjuk Kunjungan</p>
                         <p class="mt-3 text-sm leading-6 text-neutral-600">
@@ -88,7 +88,7 @@ const hasContactInfo = computed(() => {
                         <div class="mb-8 max-w-2xl">
                             <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Dokumentasi</p>
                             <h2 class="mt-3 text-3xl font-bold tracking-tight text-neutral-950 sm:text-4xl">
-                                Kantor Kelurahan Tobek Godang
+                                Kantor Kelurahan Tobekgodang
                             </h2>
                         </div>
 
@@ -96,7 +96,7 @@ const hasContactInfo = computed(() => {
                             <figure class="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
                                 <img
                                     src="/images/profil-kelurahan/kantor-depan.jpg"
-                                    alt="Tampak depan kantor Kelurahan Tobek Godang"
+                                    alt="Tampak depan kantor Kelurahan Tobekgodang"
                                     class="aspect-[4/3] w-full object-cover"
                                     loading="lazy"
                                 />
@@ -108,7 +108,7 @@ const hasContactInfo = computed(() => {
                             <figure class="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
                                 <img
                                     src="/images/profil-kelurahan/kantor-samping.jpg"
-                                    alt="Area kantor Kelurahan Tobek Godang dari sisi lain"
+                                    alt="Area kantor Kelurahan Tobekgodang dari sisi lain"
                                     class="aspect-[4/3] w-full object-cover"
                                     loading="lazy"
                                 />
@@ -125,14 +125,14 @@ const hasContactInfo = computed(() => {
                         <div>
                             <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Pimpinan Kelurahan</p>
                             <h2 class="mt-3 text-3xl font-bold tracking-tight text-neutral-950 sm:text-4xl">
-                                Lurah Kelurahan Tobek Godang
+                                Lurah Kelurahan Tobekgodang
                             </h2>
                         </div>
 
                         <figure class="relative isolate flex justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-primary-50 via-white to-neutral-100 pt-8">
                             <img
                                 src="/images/profil-kelurahan/lurah.png"
-                                alt="Potret Lurah Kelurahan Tobek Godang"
+                                alt="Potret Lurah Kelurahan Tobekgodang"
                                 class="relative h-[22rem] w-auto object-contain object-bottom sm:h-[28rem]"
                                 loading="lazy"
                             />

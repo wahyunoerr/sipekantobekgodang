@@ -36,18 +36,18 @@ const hasContactInfo = computed(() => {
                 <div class="flex flex-wrap items-center gap-4">
                     <Link
                         :href="route('home')"
-                        aria-label="Beranda Kelurahan Tobek Godang"
+                        aria-label="Beranda Kelurahan Tobekgodang"
                         class="inline-flex rounded-xl border border-neutral-200 bg-white px-3 py-2 shadow-sm"
                     >
-                        <img src="/tobekgodang.png" alt="Logo Tobek Godang" class="h-auto w-40 object-contain" />
+                        <img src="/tobekgodang.png" alt="Logo Tobekgodang" class="h-auto w-40 object-contain" />
                     </Link>
                     <div>
                         <p class="text-xs uppercase tracking-[0.2em] text-primary-300">Portal Resmi</p>
-                        <p class="mt-1 font-bold">Kelurahan Tobek Godang</p>
+                        <p class="mt-1 font-bold">Kelurahan Tobekgodang</p>
                     </div>
                 </div>
                 <p class="mt-5 max-w-md text-sm leading-7 text-neutral-400">
-                    Portal informasi, pelayanan, dan pengajuan surat Kelurahan Tobek Godang yang mudah diakses warga.
+                    Portal informasi, pelayanan, dan pengajuan surat Kelurahan Tobekgodang yang mudah diakses warga.
                 </p>
             </div>
             <div>
@@ -90,7 +90,7 @@ const hasContactInfo = computed(() => {
         </div>
         <div class="border-t border-white/10">
             <div class="mx-auto max-w-7xl px-4 py-5 text-xs text-neutral-500 sm:px-6 lg:px-8">
-                © {{ currentYear }} Kelurahan Tobek Godang
+                © {{ currentYear }} Kelurahan Tobekgodang
             </div>
         </div>
     </footer>

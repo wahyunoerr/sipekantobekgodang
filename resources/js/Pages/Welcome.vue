@@ -67,7 +67,7 @@ const serviceCards = computed(() => [
                     <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:min-h-[520px] lg:grid-cols-[1fr_320px] lg:items-center lg:px-8 lg:py-18">
                         <div class="max-w-4xl">
                             <p class="text-xs font-bold uppercase tracking-[0.24em] text-primary-700">
-                                Portal Kelurahan Tobek Godang
+                                Portal Kelurahan Tobekgodang
                             </p>
                             <h1 class="mt-5 max-w-4xl font-serif text-5xl leading-[1.02] tracking-tight text-neutral-950 sm:text-6xl lg:text-[78px]">
                                 Layanan administrasi dan informasi warga.
@@ -91,7 +91,7 @@ const serviceCards = computed(() => [
                             </div>
                         </div>
                         <div class="hidden justify-end lg:flex">
-                            <img src="/tobekgodang.png" alt="Logo Kelurahan Tobek Godang" class="h-auto w-72 object-contain lg:w-80" />
+                            <img src="/tobekgodang.png" alt="Logo Kelurahan Tobekgodang" class="h-auto w-72 object-contain lg:w-80" />
                         </div>
                     </div>
                 </section>
@@ -155,7 +155,7 @@ const serviceCards = computed(() => [
                         </h2>
                     </div>
                     <p class="max-w-2xl text-base leading-8 text-neutral-600 sm:text-lg">
-                        Portal Kelurahan Tobek Godang menghadirkan akses informasi, kegiatan, dan layanan administrasi yang jelas, rapi, serta mudah diikuti.
+                        Portal Kelurahan Tobekgodang menghadirkan akses informasi, kegiatan, dan layanan administrasi yang jelas, rapi, serta mudah diikuti.
                     </p>
                 </div>
             </section>

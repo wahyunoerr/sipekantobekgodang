@@ -21,7 +21,6 @@ class PersyaratanSeeder extends Seeder
             'Surat Keterangan Domisili dari Kelurahan',
             'Keterangan Tidak Mampu dari RT/RW',
             'Surat Keterangan Usaha dari RT/RW',
-            'Surat Keterangan Pindah dari Kelurahan Asal',
             'Akta Kelahiran',
             'Akta Kematian',
             'Surat Keterangan Menikah dari KUA',

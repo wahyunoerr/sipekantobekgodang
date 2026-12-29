@@ -58,9 +58,9 @@ test('database seeder provisions both configured accounts', function () {
     $warga = User::where('email', 'warga@example.test')->firstOrFail();
 
     expect(User::count())->toBe(2)
-        ->and(JenisForm::count())->toBe(7)
-        ->and(Persyaratan::count())->toBe(12)
-        ->and(JenisSurat::count())->toBe(7)
+        ->and(JenisForm::count())->toBe(6)
+        ->and(Persyaratan::count())->toBe(11)
+        ->and(JenisSurat::count())->toBe(6)
         ->and(DB::table('persyaratan_has_jenis_surat')->count())->toBe($pivotCount)
         ->and($admin->roles->pluck('name')->all())->toBe(['admin'])
         ->and($warga->roles->pluck('name')->all())->toBe(['warga'])

@@ -116,7 +116,7 @@
 
 <body>
     <main class="card" role="alert">
-        <div class="brand">SIPEKANTO &middot; Kelurahan Tobek Godang</div>
+        <div class="brand">SIPEKANTOBEKGODANG &middot; Kelurahan Tobekgodang</div>
         <div class="badge">@yield('code')</div>
         <h1>@yield('title')</h1>
         <p>@yield('message')</p>

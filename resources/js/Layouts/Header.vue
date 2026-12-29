@@ -13,7 +13,7 @@
                     </svg>
                 </button>
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white p-1 shadow-sm lg:hidden">
-                    <img src="/tobekgodang.png" alt="Logo Tobek Godang" class="h-full w-full object-contain" />
+                    <img src="/tobekgodang.png" alt="Logo Tobekgodang" class="h-full w-full object-contain" />
                 </div>
             </div>
 

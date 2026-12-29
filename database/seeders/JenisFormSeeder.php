@@ -16,7 +16,6 @@ class JenisFormSeeder extends Seeder
             'Surat Keterangan Domisili',
             'Surat Keterangan Tidak Mampu',
             'Surat Keterangan Usaha',
-            'Surat Keterangan Pindah',
             'Surat Keterangan Menikah',
             'Surat Keterangan Lahir',
             'Surat Keterangan Meninggal',

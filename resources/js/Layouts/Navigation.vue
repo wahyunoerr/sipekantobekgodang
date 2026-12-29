@@ -18,9 +18,9 @@
             <div class="flex h-16 items-center justify-between border-b border-neutral-100 px-5">
                 <Link :href="route('home')" class="flex items-center gap-3" @click="handleNavClick">
                     <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-neutral-200 bg-white p-1 shadow-sm">
-                        <img src="/tobekgodang.png" alt="Logo Kelurahan Tobek Godang" class="h-full w-full object-contain" />
+                        <img src="/tobekgodang.png" alt="Logo Kelurahan Tobekgodang" class="h-full w-full object-contain" />
                     </div>
-                    <span class="text-sm font-bold text-neutral-900">Tobek Godang</span>
+                    <span class="text-sm font-bold text-neutral-900">Tobekgodang</span>
                 </Link>
                 <button
                     type="button"

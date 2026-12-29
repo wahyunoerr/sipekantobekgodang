@@ -6,7 +6,7 @@
             <template #header>
                 <div>
                     <p class="text-caption uppercase text-primary-600">Tentang Kelurahan</p>
-                    <h1 class="mt-2 text-3xl font-bold tracking-tight text-neutral-900">Portal Tobek Godang</h1>
+                    <h1 class="mt-2 text-3xl font-bold tracking-tight text-neutral-900">Portal Tobekgodang</h1>
                 </div>
             </template>
 
@@ -17,7 +17,7 @@
                         Informasi dan layanan warga dalam satu tempat.
                     </h2>
                     <p class="mt-4 max-w-2xl text-sm leading-7 text-neutral-600">
-                        Portal Kelurahan Tobek Godang menyediakan akses informasi kelurahan, kegiatan, dan layanan
+                        Portal Kelurahan Tobekgodang menyediakan akses informasi kelurahan, kegiatan, dan layanan
                         pengajuan surat dengan alur yang jelas dan mudah diikuti.
                     </p>
                 </section>

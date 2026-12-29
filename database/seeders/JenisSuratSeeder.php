@@ -31,11 +31,6 @@ class JenisSuratSeeder extends Seeder
                 'persyaratan' => ['Fotocopy KTP', 'Fotocopy Kartu Keluarga', 'Surat Keterangan dari RT', 'Surat Keterangan dari RW', 'Surat Keterangan Usaha dari RT/RW', 'Foto 3x4 (2 lembar)'],
             ],
             [
-                'name' => 'Surat Keterangan Pindah',
-                'form' => 'Surat Keterangan Pindah',
-                'persyaratan' => ['Fotocopy KTP', 'Fotocopy Kartu Keluarga', 'Surat Keterangan Domisili dari Kelurahan', 'Surat Keterangan Pindah dari Kelurahan Asal', 'Foto 3x4 (2 lembar)'],
-            ],
-            [
                 'name' => 'Surat Keterangan Menikah',
                 'form' => 'Surat Keterangan Menikah',
                 'persyaratan' => ['Fotocopy KTP', 'Fotocopy Kartu Keluarga', 'Surat Keterangan Menikah dari KUA', 'Foto 3x4 (2 lembar)'],

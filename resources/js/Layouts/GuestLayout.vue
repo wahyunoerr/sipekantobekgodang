@@ -5,7 +5,7 @@
             <aside class="hidden min-h-[620px] flex-col justify-between gap-12 bg-neutral-950 p-10 text-white lg:flex">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.22em] text-primary-300">Portal Warga</p>
-                    <h2 class="mt-4 text-4xl font-bold leading-tight">Tobek Godang lebih dekat.</h2>
+                    <h2 class="mt-4 text-4xl font-bold leading-tight">Tobekgodang lebih dekat.</h2>
                     <p class="mt-4 max-w-sm text-sm leading-7 text-neutral-300">
                         Akses layanan informasi dan pengajuan surat dalam satu akun warga.
                     </p>
@@ -14,14 +14,14 @@
                     <p class="text-sm leading-6 text-neutral-300">
                         Ajukan surat dan pantau statusnya melalui portal warga.
                     </p>
-                    <p class="border-t border-white/10 pt-4 text-xs text-neutral-400">Kelurahan Tobek Godang</p>
+                    <p class="border-t border-white/10 pt-4 text-xs text-neutral-400">Kelurahan Tobekgodang</p>
                 </div>
             </aside>
 
             <div class="min-w-0 bg-white">
                 <div class="px-5 py-7 sm:px-9 sm:py-9 lg:px-12 lg:py-10">
                     <div class="mb-8 flex items-center justify-between gap-4">
-                        <Link :href="route('home')" aria-label="Beranda Kelurahan Tobek Godang" class="inline-flex shrink-0 rounded-lg">
+                        <Link :href="route('home')" aria-label="Beranda Kelurahan Tobekgodang" class="inline-flex shrink-0 rounded-lg">
                             <ApplicationLogo class="h-auto w-36 sm:w-44" />
                         </Link>
                         <Link :href="route('home')" class="rounded-lg text-sm font-semibold text-neutral-600 hover:text-primary-700">
