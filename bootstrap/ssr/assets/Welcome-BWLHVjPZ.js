@@ -1,7 +1,7 @@
 import { defineComponent, computed, mergeProps, unref, withCtx, createTextVNode, toDisplayString, createVNode, openBlock, createBlock, Fragment, renderList, createCommentVNode, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent, ssrRenderList, ssrInterpolate, ssrRenderClass } from "vue/server-renderer";
 import { usePage, Head, Link } from "@inertiajs/vue3";
-import { _ as _sfc_main$1 } from "./PortalLayout-CHLKMSOg.js";
+import { _ as _sfc_main$1 } from "./PortalLayout-CIC1WI53.js";
 import { s as statusPresentation, f as formatSubmissionDate } from "./presentation-DosPRCSJ.js";
 const _sfc_main = /* @__PURE__ */ defineComponent({
   __name: "Welcome",

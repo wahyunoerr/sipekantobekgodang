@@ -24,3 +24,9 @@ yarn-error.log
 **/caddy
 frankenphp
 frankenphp-worker.php
+
+# Reference templates & OS metadata
+.DS_Store
+FORM SURAT KETERANGAN/
+FORM SURAT KETERANGAN.zip
+FORM PENGANTAR RTRW/

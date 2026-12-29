@@ -2,7 +2,7 @@ import { defineComponent, computed, ref, unref, createVNode, resolveDynamicCompo
 import { ssrRenderAttrs, ssrRenderComponent, ssrRenderVNode, ssrInterpolate, ssrIncludeBooleanAttr, ssrRenderAttr, ssrRenderClass, ssrRenderList } from "vue/server-renderer";
 import { usePage, Head, router } from "@inertiajs/vue3";
 import { _ as _sfc_main$1, g as getNotificationIconClass, a as getNotificationTitle, b as getNotificationMessage, f as formatRelativeDate, c as getNotificationUrl } from "./AuthenticatedLayout-DU0tHKEk.js";
-import { _ as _sfc_main$2 } from "./PortalLayout-CHLKMSOg.js";
+import { _ as _sfc_main$2 } from "./PortalLayout-CIC1WI53.js";
 import { _ as _sfc_main$3 } from "./Pagination-CP8cZJfo.js";
 import "./presentation-DosPRCSJ.js";
 import "./_plugin-vue_export-helper-1tPrXgE0.js";

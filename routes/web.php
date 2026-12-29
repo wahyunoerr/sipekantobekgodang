@@ -87,6 +87,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/profil-kelurahan', [PortalController::class, 'profile'])->name('public.profile');
+Route::get('/formulir-pengantar', [PortalController::class, 'referralForms'])->name('public.formulir-pengantar');
 Route::get('/berita', [PortalController::class, 'news'])->name('public.news');
 Route::get('/kegiatan', [PortalController::class, 'activities'])->name('public.activities');
 

@@ -26,6 +26,9 @@ const page = usePage();
 const letterType = computed(() => page.props.jenisSurat as LetterTypeDetail);
 const templateSchema = computed(() => (page.props.templateSchema as SuratTemplateSchema | null | undefined) ?? null);
 const applicantDefaults = computed(() => (page.props.applicantDefaults as Record<string, string> | undefined) ?? {});
+const referralForm = computed(
+    () => (page.props.referralForm as { title: string; url: string; filename: string; size_label: string } | null | undefined) ?? null,
+);
 const currentStep = ref(1);
 
 const stepKeys = ["biodata", "persyaratan", "tinjauan"] as const;
@@ -296,6 +299,29 @@ const handleRemoveFile = (requirementId: number) => {
                         <p class="mt-2 text-sm leading-6 text-neutral-600">
                             Pastikan berkas jelas dan sesuai persyaratan yang diminta. Anda tetap bisa menyimpan draf meski berkas belum lengkap.
                         </p>
+                        <div
+                            v-if="referralForm"
+                            class="mt-4 flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <div>
+                                <p class="text-sm font-semibold text-primary-950">
+                                    Belum punya {{ referralForm.title }} dari RT/RW?
+                                </p>
+                                <p class="mt-0.5 text-xs leading-5 text-primary-900/80">
+                                    Unduh formulir kosong (.docx, {{ referralForm.size_label }}), cetak &amp; minta tanda tangan RT/RW, lalu unggah di bawah.
+                                    <Link :href="route('public.formulir-pengantar')" class="font-semibold underline underline-offset-2">
+                                        Lihat semua formulir
+                                    </Link>
+                                </p>
+                            </div>
+                            <a
+                                :href="referralForm.url"
+                                :download="referralForm.filename"
+                                class="btn-primary btn-sm shrink-0 whitespace-nowrap"
+                            >
+                                Unduh {{ referralForm.title }}
+                            </a>
+                        </div>
                         <div
                             v-if="missingRequirementLabels.length > 0"
                             class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"

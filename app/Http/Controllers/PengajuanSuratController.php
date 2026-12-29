@@ -15,6 +15,7 @@ use App\Models\PengajuanLog;
 use App\Models\PengajuanSurat;
 use App\Models\User;
 use App\Services\SuratDocumentService;
+use App\Support\FormulirPengantarRegistry;
 use App\Support\SqlLike;
 use App\Support\SuratTemplateRegistry;
 use Illuminate\Database\Eloquent\Builder;
@@ -89,6 +90,7 @@ class PengajuanSuratController extends Controller
             'jenisSurat' => $letterType,
             'templateSchema' => $templateSchema,
             'applicantDefaults' => $defaults,
+            'referralForm' => FormulirPengantarRegistry::resolveForLetter($letterType->name),
         ]);
     }
 

@@ -1,7 +1,7 @@
 import { defineComponent, computed, mergeProps, unref, withCtx, createVNode, openBlock, createBlock, toDisplayString, createCommentVNode, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent, ssrInterpolate } from "vue/server-renderer";
 import { usePage, Head } from "@inertiajs/vue3";
-import { _ as _sfc_main$1 } from "./PortalLayout-CHLKMSOg.js";
+import { _ as _sfc_main$1 } from "./PortalLayout-CIC1WI53.js";
 const _sfc_main = /* @__PURE__ */ defineComponent({
   __name: "PortalProfile",
   __ssrInlineRender: true,

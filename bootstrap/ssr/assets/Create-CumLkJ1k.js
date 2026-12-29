@@ -1,7 +1,7 @@
 import { defineComponent, computed, ref, unref, withCtx, createTextVNode, toDisplayString, createVNode, openBlock, createBlock, Fragment, renderList, withModifiers, createCommentVNode, nextTick, useSSRContext } from "vue";
 import { ssrRenderAttrs, ssrRenderComponent, ssrInterpolate, ssrRenderList, ssrRenderAttr, ssrIncludeBooleanAttr, ssrRenderClass } from "vue/server-renderer";
 import { usePage, useForm, Head, Link } from "@inertiajs/vue3";
-import { _ as _sfc_main$1 } from "./PortalLayout-CHLKMSOg.js";
+import { _ as _sfc_main$1 } from "./PortalLayout-CIC1WI53.js";
 import { _ as _sfc_main$6 } from "./BaseButton-Be2AQ8dW.js";
 import { _ as _sfc_main$5 } from "./UploadProgress-CQwzvMmR.js";
 import _sfc_main$2 from "./ApplicantFields-BjVNJNDi.js";
@@ -17,6 +17,9 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     const letterType = computed(() => page.props.jenisSurat);
     const templateSchema = computed(() => page.props.templateSchema ?? null);
     const applicantDefaults = computed(() => page.props.applicantDefaults ?? {});
+    const referralForm = computed(
+      () => page.props.referralForm ?? null
+    );
     const currentStep = ref(1);
     const stepKeys = ["biodata", "persyaratan", "tinjauan"];
     const stepLabels = ["Biodata", "Persyaratan", "Tinjau"];
@@ -204,6 +207,27 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               _push2(`</section>`);
             } else if (currentStep.value === 2) {
               _push2(`<section${_scopeId}><h2 class="text-xl font-semibold text-neutral-950"${_scopeId}>Unggah persyaratan</h2><p class="mt-2 text-sm leading-6 text-neutral-600"${_scopeId}> Pastikan berkas jelas dan sesuai persyaratan yang diminta. Anda tetap bisa menyimpan draf meski berkas belum lengkap. </p>`);
+              if (referralForm.value) {
+                _push2(`<div class="mt-4 flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"${_scopeId}><div${_scopeId}><p class="text-sm font-semibold text-primary-950"${_scopeId}> Belum punya ${ssrInterpolate(referralForm.value.title)} dari RT/RW? </p><p class="mt-0.5 text-xs leading-5 text-primary-900/80"${_scopeId}> Unduh formulir kosong (.docx, ${ssrInterpolate(referralForm.value.size_label)}), cetak &amp; minta tanda tangan RT/RW, lalu unggah di bawah. `);
+                _push2(ssrRenderComponent(unref(Link), {
+                  href: _ctx.route("public.formulir-pengantar"),
+                  class: "font-semibold underline underline-offset-2"
+                }, {
+                  default: withCtx((_2, _push3, _parent3, _scopeId2) => {
+                    if (_push3) {
+                      _push3(` Lihat semua formulir `);
+                    } else {
+                      return [
+                        createTextVNode(" Lihat semua formulir ")
+                      ];
+                    }
+                  }),
+                  _: 1
+                }, _parent2, _scopeId));
+                _push2(`</p></div><a${ssrRenderAttr("href", referralForm.value.url)}${ssrRenderAttr("download", referralForm.value.filename)} class="btn-primary btn-sm shrink-0 whitespace-nowrap"${_scopeId}> Unduh ${ssrInterpolate(referralForm.value.title)}</a></div>`);
+              } else {
+                _push2(`<!---->`);
+              }
               if (missingRequirementLabels.value.length > 0) {
                 _push2(`<div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"${_scopeId}><span class="font-semibold"${_scopeId}>Berkas belum dipilih (${ssrInterpolate(missingRequirementLabels.value.length)}):</span> ${ssrInterpolate(missingRequirementLabels.value.join(", "))}</div>`);
               } else {
@@ -445,8 +469,33 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                   ])) : currentStep.value === 2 ? (openBlock(), createBlock("section", { key: 2 }, [
                     createVNode("h2", { class: "text-xl font-semibold text-neutral-950" }, "Unggah persyaratan"),
                     createVNode("p", { class: "mt-2 text-sm leading-6 text-neutral-600" }, " Pastikan berkas jelas dan sesuai persyaratan yang diminta. Anda tetap bisa menyimpan draf meski berkas belum lengkap. "),
-                    missingRequirementLabels.value.length > 0 ? (openBlock(), createBlock("div", {
+                    referralForm.value ? (openBlock(), createBlock("div", {
                       key: 0,
+                      class: "mt-4 flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    }, [
+                      createVNode("div", null, [
+                        createVNode("p", { class: "text-sm font-semibold text-primary-950" }, " Belum punya " + toDisplayString(referralForm.value.title) + " dari RT/RW? ", 1),
+                        createVNode("p", { class: "mt-0.5 text-xs leading-5 text-primary-900/80" }, [
+                          createTextVNode(" Unduh formulir kosong (.docx, " + toDisplayString(referralForm.value.size_label) + "), cetak & minta tanda tangan RT/RW, lalu unggah di bawah. ", 1),
+                          createVNode(unref(Link), {
+                            href: _ctx.route("public.formulir-pengantar"),
+                            class: "font-semibold underline underline-offset-2"
+                          }, {
+                            default: withCtx(() => [
+                              createTextVNode(" Lihat semua formulir ")
+                            ]),
+                            _: 1
+                          }, 8, ["href"])
+                        ])
+                      ]),
+                      createVNode("a", {
+                        href: referralForm.value.url,
+                        download: referralForm.value.filename,
+                        class: "btn-primary btn-sm shrink-0 whitespace-nowrap"
+                      }, " Unduh " + toDisplayString(referralForm.value.title), 9, ["href", "download"])
+                    ])) : createCommentVNode("", true),
+                    missingRequirementLabels.value.length > 0 ? (openBlock(), createBlock("div", {
+                      key: 1,
                       class: "mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"
                     }, [
                       createVNode("span", { class: "font-semibold" }, "Berkas belum dipilih (" + toDisplayString(missingRequirementLabels.value.length) + "):", 1),

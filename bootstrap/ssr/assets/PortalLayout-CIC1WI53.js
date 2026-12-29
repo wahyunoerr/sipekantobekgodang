@@ -30,6 +30,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
       { label: "Beranda", href: route("home"), matchPath: "/" },
       { label: "Profil", href: route("public.profile"), matchPath: "/profil-kelurahan" },
       { label: "Pelayanan", href: `${route("home")}#pelayanan`, matchPath: "/#pelayanan" },
+      { label: "Formulir", href: route("public.formulir-pengantar"), matchPath: "/formulir-pengantar" },
       { label: "Berita", href: route("public.news"), matchPath: "/berita" },
       { label: "Kegiatan", href: route("public.activities"), matchPath: "/kegiatan" }
     ]);
