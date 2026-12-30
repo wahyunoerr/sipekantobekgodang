@@ -29,7 +29,7 @@
                             name="nik"
                             type="text"
                             v-model="form.nik"
-                            label="NIK (16 Digit)"
+                            label="Nomor KTP (16 Digit)"
                             placeholder="Masukkan 16 digit NIK"
                             inputmode="numeric"
                             maxlength="16"
@@ -40,6 +40,23 @@
                             :error-message="form.errors.nik"
                         >
                             <template #helper>Masukkan 16 digit angka sesuai KTP.</template>
+                        </BaseInput>
+                        <BaseInput
+                            id="nokk"
+                            name="nokk"
+                            type="text"
+                            v-model="form.nokk"
+                            label="Nomor KK (Kartu Keluarga)"
+                            placeholder="Masukkan 16 digit Nomor KK"
+                            inputmode="numeric"
+                            maxlength="16"
+                            pattern="[0-9]{16}"
+                            required
+                            autocomplete="off"
+                            :has-error="Boolean(form.errors.nokk)"
+                            :error-message="form.errors.nokk"
+                        >
+                            <template #helper>Masukkan 16 digit angka Nomor KK (Kartu Keluarga).</template>
                         </BaseInput>
                         <BaseInput
                             id="email"
@@ -140,6 +157,7 @@ const hasKelurahanContact = computed(() => {
 const form = useForm({
     name: '',
     nik: '',
+    nokk: '',
     email: '',
     password: '',
     password_confirmation: '',

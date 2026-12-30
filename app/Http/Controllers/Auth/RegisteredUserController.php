@@ -35,6 +35,7 @@ class RegisteredUserController extends Controller
             $resident = User::create([
                 'name' => $validated['name'],
                 'nik' => $validated['nik'],
+                'nokk' => $validated['nokk'],
                 'email' => $validated['email'] ?? null,
                 'password' => Hash::make($validated['password']),
             ]);

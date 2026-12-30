@@ -167,9 +167,14 @@ const serviceCards = computed(() => [
                             <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Layanan Publik</p>
                             <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Apa yang dapat Anda lakukan?</h2>
                         </div>
-                        <Link :href="route('public.profile')" class="text-sm font-bold text-primary-600">
-                            Profil kelurahan →
-                        </Link>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <Link :href="route('public.formulir-pengantar')" class="text-sm font-bold text-primary-700 hover:underline">
+                                Unduh Pengantar RT/RW →
+                            </Link>
+                            <Link :href="route('public.profile')" class="text-sm font-bold text-primary-600">
+                                Profil kelurahan →
+                            </Link>
+                        </div>
                     </div>
                     <div class="mt-8 grid border-y border-neutral-300 sm:grid-cols-2 lg:grid-cols-4">
                         <article
@@ -199,7 +204,7 @@ const serviceCards = computed(() => [
                 <div class="flex items-end justify-between gap-4">
                     <div>
                         <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Administrasi</p>
-                        <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Jenis surat tersedia</h2>
+                        <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Pelayanan Administrasi Kelurahan TobekGodang</h2>
                     </div>
                     <Link v-if="authUser" :href="route('pengajuan.riwayat')" class="hidden text-sm font-bold text-primary-600 sm:block">
                         Lihat riwayat
@@ -231,7 +236,7 @@ const serviceCards = computed(() => [
                         v-if="letterTypes.length === 0"
                         class="col-span-full rounded-2xl border border-dashed border-neutral-300 bg-surface-50 py-12 text-center text-neutral-500"
                     >
-                        Jenis surat belum tersedia dari dashboard admin.
+                        Pelayanan administrasi belum tersedia dari dashboard admin.
                     </div>
                 </div>
             </section>

@@ -167,6 +167,7 @@ test('registered residents are redirected to their application history', functio
     $this->post(route('register'), [
         'name' => 'Warga Baru',
         'nik' => $nik,
+        'nokk' => '1471010101900010',
         'email' => $email,
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -177,7 +178,7 @@ test('registered residents are redirected to their application history', functio
     $resident = User::query()->where('email', $email)->sole();
 
     expect($resident->nik)->toBe($nik);
-    expect($resident->nokk)->toBeNull();
+    expect($resident->nokk)->toBe('1471010101900010');
     expect($resident->alamat)->toBeNull();
     expect($resident->jenis_kelamin)->toBeNull();
     expect($resident->tempat_lahir)->toBeNull();
@@ -195,6 +196,7 @@ test('registration preserves the requested application page', function () {
     $this->post(route('register'), [
         'name' => 'Warga Baru',
         'nik' => '1471010101900011',
+        'nokk' => '1471010101900011',
         'email' => 'warga-baru@example.test',
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -208,6 +210,7 @@ test('residents can register with unique nik and without email', function () {
         $this->post(route('register'), [
             'name' => $name,
             'nik' => $nik,
+            'nokk' => '1471010101900012',
             'email' => '',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -218,7 +221,7 @@ test('residents can register with unique nik and without email', function () {
 
     $this->assertDatabaseCount('users', 2);
     expect(User::query()->whereNull('email')->count())->toBe(2);
-    expect(User::query()->whereNull('nokk')->count())->toBe(2);
+    expect(User::query()->whereNotNull('nokk')->count())->toBe(2);
 });
 
 test('administrator can update users whose account biodata is not yet provided', function () {

@@ -120,60 +120,85 @@
                 </div>
 
                 <div class="space-y-3 md:hidden">
-                    <div
-                        v-if="users.length === 0"
-                        class="card-base px-5 py-10 text-center text-sm text-neutral-500"
-                    >
-                        Tidak ada pengguna yang ditemukan. Coba ubah kata kunci pencarian Anda.
-                    </div>
-                    <article
-                        v-for="(user, index) in users"
-                        :key="`mobile-${user.uuid}`"
-                        class="card-base space-y-3 p-4"
-                    >
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex min-w-0 items-center gap-3">
-                                <div
-                                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                                    :class="getUserAvatarColor(user)"
-                                >
-                                    {{ getUserInitial(user) }}
+                    <template v-if="groups.length === 0">
+                        <div class="card-base px-5 py-10 text-center text-sm text-neutral-500">
+                            Tidak ada pengguna yang ditemukan. Coba ubah kata kunci pencarian Anda.
+                        </div>
+                    </template>
+                    <template v-if="groups.length > 0">
+                        <article
+                            v-for="(group, groupIndex) in groups"
+                            :key="`mobile-group-${group.nokk ?? 'tanpa-kk'}-${groupIndex}`"
+                            class="card-base space-y-3 p-4"
+                        >
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">No KK</p>
+                                    <p class="mt-1 font-medium text-neutral-900">
+                                        {{ group.nokk ? maskNokk(group.nokk) : '-' }}
+                                    </p>
                                 </div>
-                                <div class="min-w-0">
-                                    <p class="truncate text-sm font-semibold text-neutral-900">{{ user.name }}</p>
-                                    <p class="truncate text-xs text-neutral-500">{{ user.email || '-' }}</p>
+                                <span class="shrink-0 text-xs font-medium text-neutral-500">
+                                    {{ group.users.length }} anggota
+                                </span>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div
+                                    v-for="(user, userIndex) in group.users"
+                                    :key="`mobile-user-${user.uuid}`"
+                                    class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-neutral-100 bg-neutral-50"
+                                >
+                                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                                        <div
+                                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                                            :class="getUserAvatarColor(user)"
+                                        >
+                                            {{ getUserInitial(user) }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-medium text-neutral-900 truncate">
+                                                {{ user.name }}
+                                            </p>
+                                            <p class="text-xs text-neutral-500 truncate">
+                                                NIK {{ maskNik(user.nik) }}
+                                                <span class="text-neutral-400 mx-1">•</span>
+                                                {{ getPrimaryRoleName(user) }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <Link
+                                            :href="route('users.show', user.uuid)"
+                                            class="btn-secondary btn-sm"
+                                        >
+                                            Detail
+                                        </Link>
+                                        <Link
+                                            :href="route('users.edit', user.uuid)"
+                                            class="btn-outline btn-sm"
+                                        >
+                                            Ubah
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            :disabled="isDeleteDisabled(user)"
+                                            :title="getDeleteTooltip(user)"
+                                            class="btn-sm rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                                            :class="
+                                                isDeleteDisabled(user)
+                                                    ? 'cursor-not-allowed border-neutral-200 text-neutral-300'
+                                                    : 'border-red-200 text-red-600 hover:bg-red-50'
+                                            "
+                                            @click="deleteUser(user)"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                            <span :class="['shrink-0', getRoleBadgeClass(user)]">
-                                {{ getPrimaryRoleName(user) }}
-                            </span>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600">
-                            <span>#{{ getRowNumber(index) }}</span>
-                            <span>NIK: {{ maskNik(user.nik) }}</span>
-                            <span v-if="typeof user.pengajuans_count === 'number'">
-                                {{ user.pengajuans_count }} pengajuan
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
-                            <Link :href="route('users.show', user.uuid)" class="btn-secondary btn-sm">Detail</Link>
-                            <Link :href="route('users.edit', user.uuid)" class="btn-outline btn-sm">Ubah</Link>
-                            <button
-                                type="button"
-                                :disabled="isDeleteDisabled(user)"
-                                :title="getDeleteTooltip(user)"
-                                class="btn-sm rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
-                                :class="
-                                    isDeleteDisabled(user)
-                                        ? 'cursor-not-allowed border-neutral-200 text-neutral-300'
-                                        : 'border-red-200 text-red-600 hover:bg-red-50'
-                                "
-                                @click="deleteUser(user)"
-                            >
-                                Hapus
-                            </button>
-                        </div>
-                    </article>
+                        </article>
+                    </template>
                 </div>
 
                 <div class="card-base">
@@ -185,52 +210,56 @@
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Nama</th>
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Email</th>
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">Peran</th>
+                                    <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">No KK</th>
                                     <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">NIK</th>
                                     <th class="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-neutral-100">
-                                <tr v-if="users.length === 0">
-                                    <td colspan="6" class="px-6 py-12 text-center text-sm text-neutral-500">
+                                <tr v-if="groups.length === 0">
+                                    <td colspan="7" class="px-6 py-12 text-center text-sm text-neutral-500">
                                         Tidak ada pengguna yang ditemukan. Coba ubah kata kunci pencarian Anda.
                                     </td>
                                 </tr>
                                 <tr
-                                    v-for="(user, index) in users"
-                                    :key="user.uuid"
+                                    v-for="row of userRows"
+                                    :key="`desktop-${row.user.uuid}`"
                                     class="group transition-colors hover:bg-neutral-50"
                                 >
                                     <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-500">
-                                        {{ getRowNumber(index) }}
+                                        #{{ row.rowNumber }}
                                     </td>
                                     <td class="px-6 py-4">
                                         <div class="flex items-center gap-3">
                                             <div
                                                 class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                                                :class="getUserAvatarColor(user)"
+                                                :class="getUserAvatarColor(row.user)"
                                             >
-                                                {{ getUserInitial(user) }}
+                                                {{ getUserInitial(row.user) }}
                                             </div>
                                             <span class="text-sm font-medium text-neutral-900 transition-colors group-hover:text-primary-600">
-                                                {{ user.name }}
+                                                {{ row.user.name }}
                                             </span>
                                         </div>
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
-                                        {{ user.email || '-' }}
+                                        {{ row.user.email || '-' }}
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4">
-                                        <span :class="getRoleBadgeClass(user)">
-                                            {{ getPrimaryRoleName(user) }}
+                                        <span :class="getRoleBadgeClass(row.user)">
+                                            {{ getPrimaryRoleName(row.user) }}
                                         </span>
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
-                                        {{ maskNik(user.nik) }}
+                                        {{ row.nokk ? maskNokk(row.nokk) : '-' }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
+                                        {{ maskNik(row.user.nik) }}
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4 text-right">
                                         <div class="flex items-center justify-end gap-1.5">
                                             <Link
-                                                :href="route('users.show', user.uuid)"
+                                                :href="route('users.show', row.user.uuid)"
                                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600"
                                                 title="Lihat Detail"
                                                 aria-label="Lihat detail pengguna"
@@ -241,7 +270,7 @@
                                                 </svg>
                                             </Link>
                                             <Link
-                                                :href="route('users.edit', user.uuid)"
+                                                :href="route('users.edit', row.user.uuid)"
                                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-primary-50 hover:text-primary-600"
                                                 title="Ubah Pengguna"
                                                 aria-label="Ubah pengguna"
@@ -252,14 +281,14 @@
                                             </Link>
                                             <button
                                                 type="button"
-                                                :disabled="isDeleteDisabled(user)"
-                                                :title="getDeleteTooltip(user)"
-                                                :aria-label="getDeleteTooltip(user)"
+                                                :disabled="isDeleteDisabled(row.user)"
+                                                :title="getDeleteTooltip(row.user)"
+                                                :aria-label="getDeleteTooltip(row.user)"
                                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
-                                                :class="isDeleteDisabled(user)
+                                                :class="isDeleteDisabled(row.user)
                                                     ? 'cursor-not-allowed text-neutral-300'
                                                     : 'text-red-600 hover:bg-red-50 hover:text-red-700'"
-                                                @click="deleteUser(user)"
+                                                @click="deleteUser(row.user)"
                                             >
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -277,7 +306,7 @@
                         class="flex flex-col items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50 px-6 py-4 sm:flex-row"
                     >
                         <p class="text-sm text-neutral-500">
-                            Menampilkan {{ usersPaginator.from ?? 0 }}–{{ usersPaginator.to ?? 0 }} dari {{ usersPaginator.total ?? users.length }} pengguna
+                            Menampilkan {{ usersPaginator.from ?? 0 }}–{{ usersPaginator.to ?? 0 }} dari {{ usersPaginator.total ?? users.length }} kelompok
                         </p>
                         <Pagination :links="usersPaginator.links" />
                     </div>
@@ -375,8 +404,18 @@ interface UserItem {
     name: string;
     email: string | null;
     nik?: string | null;
+    nokk?: string | null;
     pengajuans_count?: number;
     roles?: RoleSummary[];
+}
+
+/**
+ * Satu kelompok hasil pengelompokan dari server: semua anggota dengan nomor KK
+ * yang sama, atau satu pengguna tanpa nomor KK.
+ */
+interface GroupRow {
+    nokk: string | null;
+    users: UserItem[];
 }
 
 interface PaginationLink {
@@ -408,7 +447,7 @@ interface ImportSummary {
 }
 
 interface UsersIndexProps {
-    users: PaginatedResponse<UserItem>;
+    users: PaginatedResponse<GroupRow>;
     filters?: {
         q?: string;
     };
@@ -426,8 +465,28 @@ interface UsersIndexProps {
 const page = usePage<UsersIndexProps>();
 
 const usersPaginator = computed(() => page.props.users);
-const users = computed(() => usersPaginator.value?.data ?? []);
+const groups = computed<GroupRow[]>(() => usersPaginator.value?.data ?? []);
+const users = computed(() => groups.value.flatMap((group) => group.users));
 const currentUserId = computed(() => page.props.auth?.user?.id ?? null);
+
+/**
+ * Setiap baris yang akan ditampilkan di tabel desktop: satu baris per anggota
+ * keluarga, dengan nomor KK yang diulang agar setiap anggota tetap teridentifikasi
+ * kelompoknya. Nomor urut baru diatur per halaman agar tidak ada pengguna yang
+ * muncul lebih dari sekali atau diabaikan saat berpindah halaman.
+ */
+const userRows = computed(() => {
+    const rows: Array<{ rowNumber: number; nokk: string | null; user: UserItem }> = [];
+    let counter = 0;
+
+    for (const group of groups.value) {
+        for (const user of group.users) {
+            rows.push({ rowNumber: ++counter, nokk: group.nokk, user });
+        }
+    }
+
+    return rows;
+});
 const activeFilterQuery = computed(() => page.props.filters?.q ?? '');
 const searchQuery = ref(activeFilterQuery.value);
 const hasActiveFilter = computed(() => Boolean(activeFilterQuery.value || searchQuery.value.trim()));
@@ -528,12 +587,6 @@ watch(activeFilterQuery, (nextQuery) => {
     searchQuery.value = nextQuery;
 });
 
-const getRowNumber = (index: number) => {
-    const currentPage = usersPaginator.value?.current_page ?? 1;
-    const perPage = usersPaginator.value?.per_page ?? 10;
-    return (currentPage - 1) * perPage + index + 1;
-};
-
 const getUserInitial = (user: UserItem) => {
     return (user.name || 'U').trim().charAt(0).toUpperCase();
 };
@@ -556,6 +609,13 @@ const maskNik = (nik?: string | null) => {
     if (nik.length <= 3) return nik;
     return `${nik.substring(0, 3)}****`;
 };
+
+const maskNokk = (nokk?: string | null) => {
+    if (!nokk) return '-';
+    if (nokk.length <= 3) return nokk;
+    return `${nokk.substring(0, 3)}****`;
+};
+
 
 const getPrimaryRoleName = (user: UserItem) => {
     return user.roles && user.roles.length > 0 ? user.roles[0].name : 'Tanpa Peran';

@@ -12,6 +12,7 @@ test('new users can register with nik and optional email', function () {
     $response = $this->post('/register', [
         'name' => 'Test User',
         'nik' => '1471010101900001',
+        'nokk' => '1471010101900001',
         'email' => '',
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -22,6 +23,7 @@ test('new users can register with nik and optional email', function () {
 
     $user = User::where('nik', '1471010101900001')->firstOrFail();
     expect($user->email)->toBeNull()
+        ->and($user->nokk)->toBe('1471010101900001')
         ->and($user->hasRole('warga'))->toBeTrue();
 });
 

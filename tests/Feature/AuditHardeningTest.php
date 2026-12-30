@@ -225,6 +225,7 @@ test('registered resident automatically receives warga role', function () {
     $this->post(route('register'), [
         'name' => 'Warga Terdaftar',
         'nik' => '1471010101900099',
+        'nokk' => '1471010101900099',
         'email' => 'warga.terdaftar@example.test',
         'password' => 'password123',
         'password_confirmation' => 'password123',
@@ -233,7 +234,8 @@ test('registered resident automatically receives warga role', function () {
     $user = User::where('email', 'warga.terdaftar@example.test')->firstOrFail();
 
     expect($user->hasRole('warga'))->toBeTrue()
-        ->and($user->nik)->toBe('1471010101900099');
+        ->and($user->nik)->toBe('1471010101900099')
+        ->and($user->nokk)->toBe('1471010101900099');
 });
 
 test('resident without email can update profile name and confirm password', function () {

@@ -24,6 +24,10 @@ class RegisterRequest extends FormRequest
             $updates['nik'] = trim($this->input('nik'));
         }
 
+        if ($this->has('nokk') && is_string($this->input('nokk'))) {
+            $updates['nokk'] = trim($this->input('nokk'));
+        }
+
         if ($this->has('email') && is_string($this->input('email'))) {
             $normalizedEmail = trim($this->input('email'));
             $updates['email'] = $normalizedEmail === '' ? null : mb_strtolower($normalizedEmail);
@@ -46,6 +50,7 @@ class RegisterRequest extends FormRequest
             'nik' => ['required', 'string', 'regex:/\A\d{16}\z/', Rule::unique('users', 'nik')],
             'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'nokk' => ['required', 'digits:16'],
         ];
     }
 
@@ -71,6 +76,8 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'Alamat email sudah terdaftar.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'nokk.required' => 'Nomor KK wajib diisi.',
+            'nokk.digits' => 'Nomor KK harus terdiri dari 16 digit.',
         ];
     }
 }
